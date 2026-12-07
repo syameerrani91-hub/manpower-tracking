@@ -1,0 +1,19 @@
+{
+ "findings": [
+  "Total 12,080 man-days merentas 143 kod job AM-P: Freelance 8,282 (69%) dan Fulltimer 3,798 (31%). Operasi bergantung kuat pada freelance.",
+  "Bulan paling sibuk ialah April (2,128 man-days; FL 1,553), diikuti September (1,475) dan Februari (1,324). Turnaround musim (TA) Mac-April dan September jelas dalam trend.",
+  "Top 10 job menyumbang 6,686 man-days (55% daripada jumlah). Terbesar: AM-P-25-074 PASADENA (1,244), AM-P-26-035 Sanha PCP (1,069), AM-P-26-010 MLNG Module 3 TA (894).",
+  "Crew terbesar: AM-P-26-010 MLNG Module 3 TA (52 orang), AM-P-26-062 MLNG MOD 6 TA (42), AM-P-26-040 Temengor (38) dan PASADENA (36).",
+  "Oct-Dec jatuh mendadak (396, 249 dan 114 man-days). Ini kemungkinan besar sebab job belum diplan/belum dikemaskini dalam grid, bukan permintaan sebenar. Perlu disahkan sebelum guna untuk perancangan.",
+  "Cuti fulltimer (A/L, S/L dan lain) setahun 588.5 hari; puncak Mac (146.5 hari), sepadan dengan tempoh cuti perayaan.",
+  "Top fulltimer ikut hari job: Hillmy (188), Aiman Alias (186), Amir Rusydi (182). Rathines, Hudes dan Izzudin tiada hari job langsung dalam grid 2026 (hanya cuti) - sahkan sama ada belum diisi atau peranan lain."
+ ],
+ "quality": [
+  "FREELANCE sel BE10 ada formula '=EC8=DL6+BE10' yang merujuk dirinya sendiri (circular). Excel akan beri amaran circular reference. Sel ini nampak tersalah taip - tak diubah, tolong semak.",
+  "Sheet 'FULLTIMER UTILISATION' (angka ditaip manual) hanya cover 27 daripada 45 staff dalam grid: Rathines, Jumat, Radzi, Hakeem, Hudes, Izzudin, Amirul Hussaini dan 11 staff SMD kumpulan kedua tiada.",
+  "Kod job sama tapi deskripsi berbeza: AM-P-26-015 (PCASB TA vs 'PCLA TA CLOSING'), AM-P-26-008 (M3NE vs MENE), AM-P-25-073 (Salt Lake Reformer vs ISOMER). AM-P-26-038 dan AM-P-26-048 sama-sama 'KAFS KLIA 2026' - mungkin salah kod.",
+  "Beberapa kod hanya muncul sebagai hantar/ambil equipment (contoh AM-P-26-140, AM-P-25-083). Hari ini dikira sebagai man-days job, jadi anggaran man-days agak tinggi sikit.",
+  "Penomboran dalam grid ada duplicate (dua '11' di bahagian Inspection dan dua '8' di SMD).",
+  "Senarai cuti umum diambil dari warna kelabu dalam grid; 25 Dec tak ditanda. Semak dan lengkapkan di sheet TETAPAN."
+ ]
+}
