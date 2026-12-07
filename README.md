@@ -21,3 +21,13 @@ Job: start the cell with `AM-P-26-xxx`. Travel: `MOB` / `DEMOB`. Report: `REPORT
 `FREELANCE!BE10` has a circular formula (`=EC8=DL6+BE10`) inherited from the original file.
 
 Contains staff names - keep the repository private.
+
+---
+
+# Manpower Tracking 2027 (versi ringkas)
+
+- `2027 - Manpower Tracking.xlsx` - 3 tab sahaja:
+  - **JADUAL 2027** - 12 bulan disusun atas-bawah (satu blok sebulan), butang JAN..DIS di atas untuk lompat. Dropdown kod, warna auto, hujung minggu / cuti umum berlorek.
+  - **RINGKASAN** - macam "Manpower Utilisation Summary": hari kerja sebulan, total, site workday + report, office/training, cuti.
+  - **TETAPAN** - nama staff (Inspection + HSE, tiada SMD), cuti umum 2027, senarai kod.
+- `scripts/build_2027.py` - bina semula: `python3 scripts/build_2027.py "2027 - Manpower Tracking.xlsx"`
