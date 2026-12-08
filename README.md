@@ -27,7 +27,7 @@ Contains staff names - keep the repository private.
 # Manpower Tracking 2027
 
 - `2027 - Manpower Tracking.xlsx` - 6 tabs, English:
-  - **DASHBOARD** (first tab, full-timers only) - month picker (also drives UTILIZATION); KPI cards (month + YTD utilization, man-days, office + training, A/L + MC, headcount); where everyone is today (or the 1st of the month before 2027); top 5 YTD utilization; utilization vs target and man-days charts.
+  - **DASHBOARD** (first tab, full-timers only) - month picker (also drives UTILIZATION); KPI cards; where everyone is today (or the 1st of the month before 2027); top 5 utilization for the whole year; utilization and man-days charts; BY PERSONNEL table (every full-timer for the selected month).
   - **SCHEDULE 2027** - Jan..Dec side by side (one row per staff, like 2026), JAN..DEC jump buttons, year totals at the end. Drop-down: MOB / DEMOB / A/L / MC; project no. typed in (wide day columns).
   - **UTILIZATION** - overall utilization of all staff (site + office): YTD KPI cards, monthly table vs target, combo chart, utilization per staff. Utilization = (project + MOB/DEMOB) / (days in month - A/L - MC); month follows the DASHBOARD picker.
   - **SUMMARY** - work days per staff per month + project days, MOB/DEMOB, A/L, MC totals.

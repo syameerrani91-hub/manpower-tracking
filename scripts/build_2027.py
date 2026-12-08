@@ -212,8 +212,8 @@ for c in range(HLP0, HLP0 + 12 * len(KEYS)): js.column_dimensions[L(c)].hidden =
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick a code from the drop-down or type the project no. Grey = weekend / public holiday (holiday name shown under the date, list in SETTINGS).", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
-js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, ORG_LT)
-js.row_dimensions[1].height = 20; js.row_dimensions[2].height = 13
+js["A1"].font = F(18, True, "FFFFFF"); js["A2"].font = F(10, False, ORG_LT)
+js.row_dimensions[1].height = 32; js.row_dimensions[2].height = 18
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(js, f"{L(3 + m)}3", SHORT[m], f"'SCHEDULE 2027'!{L(MSTART[m])}6")
@@ -316,8 +316,8 @@ fj.column_dimensions[TOT["WORK"]].width = 20
 band(fj, f"FREELANCE SCHEDULE {YEAR}", "Same codes as SCHEDULE 2027. New freelancer: type the name in an empty row at the bottom. Grey = weekend / public holiday.", LASTC)
 for r in (3, 4, 5):
     for c in range(1, LASTC + 1): fj.cell(r, c).fill = FL(BG)
-fj["A1"].font = F(13, True, "FFFFFF"); fj["A2"].font = F(8, False, ORG_LT)
-fj.row_dimensions[1].height = 20; fj.row_dimensions[2].height = 13
+fj["A1"].font = F(18, True, "FFFFFF"); fj["A2"].font = F(10, False, ORG_LT)
+fj.row_dimensions[1].height = 32; fj.row_dimensions[2].height = 18
 put(fj, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(fj, f"{L(3 + m)}3", SHORT[m], f"{FSH}{L(MSTART[m])}6")
@@ -623,17 +623,17 @@ db.conditional_formatting.add("D13:D18", DataBarRule(start_type="num", start_val
 for r in range(12, 19): db.row_dimensions[r].height = 20
 
 # top 5 full-timers by YTD utilization
-section(db, "H11", "TOP 5 UTILIZATION (YTD)", 13)
-for j, h in enumerate(["#", "NAME", None, None, "YTD"]):
+section(db, "H11", "TOP 5 UTILIZATION (FULL YEAR)", 13)
+for j, h in enumerate(["#", "NAME", None, None, "YEAR"]):
     put(db, f"{L(8 + j)}12", h, F(8, True, "FFFFFF"), FL(NAVY), C if j != 1 else LT)
 db.merge_cells("I12:K12")
 db["AC3"] = "NAME"; db["AD3"] = "WORK YTD"; db["AE3"] = "LEAVE YTD"; db["AF3"] = "SCORE"
-DAYS_YTD = "(DATE(Tahun,DashM+1,1)-DATE(Tahun,1,1))"
+DAYS_YTD = "(DATE(Tahun+1,1,1)-DATE(Tahun,1,1))"   # whole year
 for i in range(CAP):
     r = 4 + i; sr = RR0 + i; s_ = S0 + i
     db[f"AC{r}"] = f'=IF(SETTINGS!B{s_}="","",SETTINGS!B{s_})'
-    db[f"AD{r}"] = f"=SUMPRODUCT(SUMMARY!C{sr}:N{sr}*(COLUMN(SUMMARY!C{sr}:N{sr})-2<=DashM))"
-    db[f"AE{r}"] = "=" + "+".join(f"({SREF('AL', m, i)}+{SREF('MC', m, i)})*({m + 1}<=DashM)" for m in range(12))
+    db[f"AD{r}"] = f"=SUM(SUMMARY!C{sr}:N{sr})"
+    db[f"AE{r}"] = "=" + "+".join(f"{SREF('AL', m, i)}+{SREF('MC', m, i)}" for m in range(12))
     db[f"AF{r}"] = f'=IF(AC{r}="",-1,IFERROR(AD{r}/({DAYS_YTD}-AE{r}),0)-ROW()/1E9)'
 SC = f"$AF$4:$AF${3 + CAP}"
 for k in range(5):
@@ -644,7 +644,7 @@ for k in range(5):
     db.merge_cells(f"I{r}:K{r}")
     put(db, f"L{r}", f'=IF(LARGE({SC},{k + 1})<=0,"",LARGE({SC},{k + 1}))', F(10, True, ORG), None, C, "0%", BOX)
 db.conditional_formatting.add("L13:L17", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="F59E5B", showValue=True))
-put(db, "H18", "Full-timers only. YTD = Jan to the selected month.", F(7, False, MUTED, True))
+put(db, "H18", "Full-timers · whole year Jan – Dec (not affected by the month picker).", F(7, False, MUTED, True))
 
 # charts
 section(db, "B20", "TRENDS " + str(YEAR), 13)
@@ -659,9 +659,9 @@ c1.gapWidth = 50; c1.y_axis.number_format = "0%"; c1.y_axis.scaling.min = 0; c1.
 tl_ = LineChart(); tl_.add_data(Reference(db, min_col=22, min_row=HD, max_row=HD + 11), titles_from_data=False)
 tl_.series[0].tx = SeriesLabel(v="Target"); tl_.series[0].graphicalProperties.line.solidFill = BLK
 tl_.series[0].graphicalProperties.line.dashStyle = "dash"; tl_.series[0].graphicalProperties.line.width = 19050; tl_.series[0].smooth = False
-c1 += tl_
-c1.title = "Full-timer utilization vs target"; c1.title.overlay = False
-c1.legend.position = "t"; c1.legend.overlay = False; c1.x_axis.delete = False; c1.y_axis.delete = False
+# (no target line on the chart)
+c1.title = "Full-timer utilization by month"; c1.title.overlay = False
+c1.legend = None; c1.x_axis.delete = False; c1.y_axis.delete = False
 c1.height = 7.8; c1.width = 14.2
 c1.visible_cells_only = False   # data lives in hidden columns
 db.add_chart(c1, "B21")
@@ -678,8 +678,44 @@ c2.legend.position = "t"; c2.legend.overlay = False; c2.x_axis.delete = False; c
 c2.height = 7.8; c2.width = 14.2
 c2.visible_cells_only = False
 db.add_chart(c2, "H21")
+
+# by personnel: every full-timer for the selected month
+PR = 38
+section(db, f"B{PR}", "BY PERSONNEL", 13)
+put(db, f"E{PR}", '="·  "&INDEX({"JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"},DashM)&" "&Tahun', F(9, True, MUTED), al=Alignment(vertical="bottom"))
+hdrs = [("B", "NO"), ("C", "NAME"), ("F", "WORK DAYS"), ("G", "OFFICE"), ("H", "TRAINING"), ("I", "A/L"), ("J", "MC"), ("K", "AVAILABLE\nDAYS"), ("L", "UTILIZATION")]
+for c in "BCDEFGHIJKLM": put(db, f"{c}{PR + 1}", None, fl=FL(NAVY))
+for c, h in hdrs: put(db, f"{c}{PR + 1}", h, F(8, True, "FFFFFF"), FL(NAVY), CW if c != "C" else LT)
+db.merge_cells(f"C{PR + 1}:E{PR + 1}"); db.merge_cells(f"L{PR + 1}:M{PR + 1}")
+db.row_dimensions[PR + 1].height = 28
+DIM = "DAY(EOMONTH(DATE(Tahun,DashM,1),0))"
+ch = lambda key, i: "CHOOSE(DashM," + ",".join(SREF(key, m, i) for m in range(12)) + ")"
+for i in range(CAP):
+    r = PR + 2 + i; s_ = S0 + i; g = GRP(i)
+    if i in SEP:
+        db.row_dimensions[r].height = 5
+        for c in range(2, 14): db.cell(r, c).fill = FL(BLK)
+        continue
+    db.row_dimensions[r].height = 18
+    zebra = FL("F7F7F7") if i % 2 else None
+    put(db, f"B{r}", f"=SETTINGS!A{s_}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
+    put(db, f"C{r}", f'=IF(SETTINGS!B{s_}="","",SETTINGS!B{s_})', F(9, True), FL(g[1]) if g else zebra, NAME_AL, None, BOX)
+    for c in "DE": put(db, f"{c}{r}", None, fl=FL(g[1]) if g else zebra, bd=BOX)
+    db.merge_cells(f"C{r}:E{r}")
+    blank = f'IF($C{r}="","",'
+    put(db, f"F{r}", f"={blank}{ch('PROJ', i)}+{ch('MOB', i)})", F(10, True, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
+    put(db, f"G{r}", f"={blank}{ch('OFF', i)})", F(9, False, COL["OFF"][1]), zebra, C, "0;-0;-", BOX)
+    put(db, f"H{r}", f"={blank}{ch('TRN', i)})", F(9, False, COL["TRN"][1]), zebra, C, "0;-0;-", BOX)
+    put(db, f"I{r}", f"={blank}{ch('AL', i)})", F(9, False, COL["LEAVE"][1]), zebra, C, "General;-General;-", BOX)
+    put(db, f"J{r}", f"={blank}{ch('MC', i)})", F(9, False, COL["MC"][1]), zebra, C, "0;-0;-", BOX)
+    put(db, f"K{r}", f'={blank}MAX(0,{DIM}-I{r}-J{r}))', F(9, False, MUTED), zebra, C, "General", BOX)
+    put(db, f"L{r}", f'={blank}IF(K{r}=0,0,F{r}/K{r}))', F(10, True), zebra, C, "0%", BOX)
+    put(db, f"M{r}", None, fl=zebra, bd=BOX); db.merge_cells(f"L{r}:M{r}")
+PE_ = PR + 1 + CAP
+db.conditional_formatting.add(f"L{PR + 2}:L{PE_}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="F59E5B", showValue=True))
+put(db, f"B{PE_ + 1}", "Utilization = work days ÷ available days (days in month − A/L − MC). Name colours: green = office, orange = site, purple = HSE.", F(7, False, MUTED, True))
 db.freeze_panes = "A5"
-db.page_setup.orientation = "landscape"; db.page_setup.fitToWidth = 1; db.page_setup.fitToHeight = 1
+db.page_setup.orientation = "landscape"; db.page_setup.fitToWidth = 1; db.page_setup.fitToHeight = 0
 db.sheet_properties.pageSetUpPr.fitToPage = True
 
 wb.active = 0
