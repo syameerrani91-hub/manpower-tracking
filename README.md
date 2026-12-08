@@ -26,9 +26,10 @@ Contains staff names - keep the repository private.
 
 # Manpower Tracking 2027
 
-- `2027 - Manpower Tracking.xlsx` - 4 tabs, English:
+- `2027 - Manpower Tracking.xlsx` - 5 tabs, English:
   - **SCHEDULE 2027** - Jan..Dec side by side (one row per staff, like 2026), JAN..DEC jump buttons, year totals at the end. Drop-down: MOB / DEMOB / A/L / MC; project no. typed in (wide day columns).
   - **UTILIZATION** - overall utilization of all staff (site + office): YTD KPI cards, monthly table vs target, combo chart, utilization per staff. Utilization = (project + MOB/DEMOB) / (days in month - A/L - MC); month picked from a drop-down.
   - **SUMMARY** - work days per staff per month + project days, MOB/DEMOB, A/L, MC totals.
   - **SETTINGS** - staff names (Inspection + HSE, no SMD), public holidays 2027 (national + Selangor), utilization target, codes.
+  - **FREELANCE 2027** - same layout as the schedule for freelancers (Inspection list from the 2026 file, no SMD); names in `scripts/freelance_2027.txt`. Not counted in utilization.
 - `scripts/build_2027.py` - rebuild: `python3 scripts/build_2027.py "2027 - Manpower Tracking.xlsx"`

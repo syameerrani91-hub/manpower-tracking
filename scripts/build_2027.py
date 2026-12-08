@@ -122,6 +122,7 @@ js = wb.active; js.title = "SCHEDULE 2027"
 ut = wb.create_sheet("UTILIZATION")
 sm = wb.create_sheet("SUMMARY")
 st = wb.create_sheet("SETTINGS")
+fj = wb.create_sheet("FREELANCE 2027")
 for ws in (js, ut, sm, st): ws.sheet_view.showGridLines = False
 
 # ================================================================== SETTINGS
@@ -295,6 +296,93 @@ js.page_setup.orientation = "landscape"
 SCH = "'SCHEDULE 2027'!"
 def SREF(key, m, i): return f"{SCH}{HCOL(key, m)}{R0 + i}"
 def MLINK(m): return f"{SCH}{L(MSTART[m])}6"
+
+
+# ================================================================== FREELANCE 2027 (same layout as SCHEDULE; names typed on the sheet)
+import pathlib
+FREE = [n for n in (pathlib.Path(__file__).with_name("freelance_2027.txt").read_text().splitlines()) if n.strip()]
+FCAP = len(FREE) + 40                   # spare rows for new freelancers
+FR0, FR1 = R0, R0 + FCAP - 1
+FSH = "'FREELANCE 2027'!"
+fj.sheet_view.zoomScale = 90
+fj.sheet_properties.tabColor = ORG
+fj.column_dimensions["A"].width = 5; fj.column_dimensions["B"].width = 34
+for m in range(12):
+    for c in range(MSTART[m], MEND[m] + 1): fj.column_dimensions[L(c)].width = 11
+    fj.column_dimensions[L(MEND[m] + 1)].width = 2.5
+for k in TOT.values(): fj.column_dimensions[k].width = 11
+fj.column_dimensions[TOT["WORK"]].width = 20
+band(fj, f"FREELANCE SCHEDULE {YEAR}", "Same codes as SCHEDULE 2027. New freelancer: type the name in an empty row at the bottom. Grey = weekend / public holiday.", LASTC)
+for r in (3, 4, 5):
+    for c in range(1, LASTC + 1): fj.cell(r, c).fill = FL(BG)
+fj["A1"].font = F(13, True, "FFFFFF"); fj["A2"].font = F(8, False, ORG_LT)
+fj.row_dimensions[1].height = 20; fj.row_dimensions[2].height = 13
+put(fj, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
+for m in range(12):
+    jump(fj, f"{L(3 + m)}3", SHORT[m], f"{FSH}{L(MSTART[m])}6")
+jump(fj, f"{L(16)}3", "TOTAL", f"{FSH}{TOT['WORK']}6", ORG)
+fj.row_dimensions[3].height = 16
+put(fj, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
+for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
+    put(fj, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
+put(fj, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
+fj.row_dimensions[4].height = 15
+put(fj, "A6", None, fl=FL(ORG)); put(fj, "B6", None, fl=FL(ORG))
+put(fj, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(fj, "B7", "FREELANCER", F(9, True, "FFFFFF"), FL(NAVY), LT)
+put(fj, "A8", None, fl=FL(SLATE)); put(fj, "B8", f'=COUNTA(B{FR0}:B{FR1})&" freelancers"', F(8, True, ORG_LT), FL(SLATE), LT)
+fj.row_dimensions[6].height = 20; fj.row_dimensions[7].height = 18; fj.row_dimensions[8].height = 26
+fj.freeze_panes = f"C{FR0}"
+fdv = DataValidation(type="list", formula1="=CodeList", allow_blank=True, showErrorMessage=False)
+fj.add_data_validation(fdv)
+fcf = fj.conditional_formatting
+NONWORK = ['OFFICE*', 'WFH*', 'TRAINING*', 'COURSE*'] + LEAVE + ['HALF*']
+for m in range(12):
+    k = m + 1; c0, c1 = L(MSTART[m]), L(MEND[m])
+    blk = f"{c0}{FR0}:{c1}{FR1}"
+    # banner: month + total freelance man-days (project + MOB/DEMOB)
+    put(fj, f"{c0}6", f'="{MONTHS[m]} "&Tahun&"   ·   FREELANCE MAN-DAYS "&(COUNTA({blk})-({cnt(blk, NONWORK)}))', F(12, True, "FFFFFF"), FL(ORG), C)
+    g = MEND[m] + 1
+    for r in range(6, FR1 + 1): fj.cell(r, g).fill = FL(BLK)
+    for c in range(MSTART[m] + 1, MEND[m] + 1): fj.cell(6, c).fill = FL(ORG)
+    fj.merge_cells(f"{c0}6:{c1}6")
+    for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
+        c = L(cc)
+        put(fj, f"{c}7", f"=DATE(Tahun,{k},{d})", F(11, True, "FFFFFF"), FL(NAVY), C, "d", HB)
+        put(fj, f"{c}8", f'=IFERROR(INDEX(HolidayName,MATCH({c}7,Holidays,0)),CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))', F(8, True, ORG_LT), FL(SLATE), CW, None, HB)
+        for r in range(FR0, FR1 + 1):
+            cell = fj.cell(r, cc)
+            cell.font = F(9); cell.border = BOX
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    tl = f"{c0}{FR0}"
+    fdv.add(blk)
+    fcf.add(blk, FormulaRule(formula=[f'OR(UPPER({tl})="MC",LEFT({tl},3)="MC ",LEFT({tl},3)="S/L",LEFT({tl},3)="H/L")'], fill=FL(COL["MC"][0]), font=Font(color="FF" + COL["MC"][1], bold=True), stopIfTrue=True))
+    for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
+        cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
+        fcf.add(blk, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
+    fcf.add(blk, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
+    fcf.add(blk, FormulaRule(formula=[f"OR(WEEKDAY({c0}$7,2)>5,COUNTIF(Holidays,{c0}$7)>0)"], fill=FL(OFFDAY), stopIfTrue=True))
+    fcf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL(ORG), font=Font(color="FFFFFFFF", bold=True)))
+for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "OFFICE", "TRAINING", "A/L", "MC"]):
+    c = TOT[key]
+    put(fj, f"{c}6", lab, F(9, True, "FFFFFF"), FL(NAVY), CW); put(fj, f"{c}7", None, fl=FL(NAVY)); put(fj, f"{c}8", None, fl=FL(NAVY))
+    fj.merge_cells(f"{c}6:{c}8")
+put(fj, f"{TOT['WORK']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); fj.merge_cells(f"{TOT['WORK']}5:{TOT['MC']}5")
+fj.row_dimensions[5].height = 11
+YR = lambda r: f"{L(MSTART[0])}{r}:{L(MEND[11])}{r}"     # whole year on one row (gap columns are empty)
+for i in range(FCAP):
+    r = FR0 + i; rng = YR(r)
+    fj.row_dimensions[r].height = 30
+    zebra = FL("F7F7F7") if i % 2 else None
+    put(fj, f"A{r}", f'=IF(B{r}="","",COUNTA(B${FR0}:B{r}))', F(8, False, MUTED), FL("F8CBAD") if i < len(FREE) else zebra, C, None, BOX)
+    put(fj, f"B{r}", FREE[i] if i < len(FREE) else None, F(9, True), FL("FCE4D6") if i < len(FREE) else INPUT, NAME_AL, None, BOX)
+    off, trn = cnt(rng, ['OFFICE*', 'WFH*']), cnt(rng, ['TRAINING*', 'COURSE*'])
+    al = f"{cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")"
+    mc = cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])
+    work = f"MAX(0,COUNTA({rng})-({cnt(rng, NONWORK)}))"
+    for key, fm, colr, nf, bold in (("WORK", work, COL["JOB"][1], "0;-0;", True), ("OFF", off, COL["OFF"][1], "0;-0;", False), ("TRN", trn, COL["TRN"][1], "0;-0;", False),
+                                    ("AL", al, COL["LEAVE"][1], "General;-General;", False), ("MC", mc, COL["MC"][1], "0;-0;", False)):
+        put(fj, f"{TOT[key]}{r}", f'={fm}', F(9, bold, colr), zebra, C, nf, BOX)
+fj.page_setup.orientation = "landscape"
 
 # ================================================================== SUMMARY (per staff, per month)
 sm.sheet_properties.tabColor = BLK
