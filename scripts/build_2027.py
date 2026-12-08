@@ -68,6 +68,7 @@ ORG, BLK, DARK = "E35205", "141414", "2B2B2B"   # Applus theme: black / orange /
 NAVY, SLATE, INK, MUTED, LINE, BG = BLK, DARK, "1F2937", "6B7280", "8C8C8C", "FFFFFF"
 ACCENT = BLK
 ORG_LT = "F58A4B"
+OFFDAY = "D4D4D4"   # weekend / public holiday column shade
 COL = {  # (fill, text)
     "JOB": ("C9EBD3", "14532D"), "MOB": ("E7E5E4", "44403C"), "REPORT": ("E5D9F5", "5B21B6"),
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
@@ -199,7 +200,7 @@ for m in range(12):
 for k in TOT.values(): js.column_dimensions[k].width = 11
 js.column_dimensions[TOT["WORK"]].width = 20
 for c in range(HLP0, HLP0 + 12 * len(KEYS)): js.column_dimensions[L(c)].hidden = True
-band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
+band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick a code from the drop-down or type the project no. Grey = weekend / public holiday.", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
 js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, ORG_LT)
@@ -212,6 +213,7 @@ js.row_dimensions[3].height = 16
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
+put(js, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
 js.row_dimensions[4].height = 15
 # left header
 put(js, "A6", None, fl=FL(ORG)); put(js, "B6", None, fl=FL(ORG))
@@ -236,7 +238,7 @@ for m in range(12):
     for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
         c = L(cc)
         put(js, f"{c}7", f"=DATE(Tahun,{k},{d})", F(11, True, "FFFFFF"), FL(NAVY), C, "d", HB)
-        put(js, f"{c}8", f'=CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun")', F(8, True, ORG_LT), FL(SLATE), C, None, HB)
+        put(js, f"{c}8", f'=IF(COUNTIF(Holidays,{c}7),"PH",CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))', F(8, True, ORG_LT), FL(SLATE), C, None, HB)
         for r in range(R0, R1 + 1):
             cell = js.cell(r, cc)
             cell.font = F(9); cell.border = BOX
@@ -247,6 +249,7 @@ for m in range(12):
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
+    cf.add(grid, FormulaRule(formula=[f"OR(WEEKDAY({c0}$7,2)>5,COUNTIF(Holidays,{c0}$7)>0)"], fill=FL(OFFDAY), stopIfTrue=True))
     cf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL(ORG), font=Font(color="FFFFFFFF", bold=True)))
     # hidden per-month counts
     for i in range(CAP):
