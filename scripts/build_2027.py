@@ -433,12 +433,13 @@ widths = {"A": 2, "B": 13, "C": 11, "D": 11, "E": 12, "F": 12, "G": 12, "H": 12,
 for k, w in widths.items(): ut.column_dimensions[k].width = w
 band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "All staff. Utilization = (project + MOB/DEMOB days) ÷ (days in month − A/L − MC).", 18)
 # report period
-put(ut, "B4", "Select month", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
-put(ut, "D4", "JAN", F(11, True, "1F2937"), INPUT, C, None, BOX)
+put(ut, "B4", "Month", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
+put(ut, "D4", "=DASHBOARD!$C$4", F(11, True, "FFFFFF"), FL(ORG), C, None, BOX)   # follows the DASHBOARD month picker
+ut["D4"].hyperlink = Hyperlink(ref="D4", location="DASHBOARD!C4", display="month")
 put(ut, "E4", '=D4&" "&Tahun&"  ·  "&DAY(EOMONTH(DATE(Tahun,RptMonth,1),0))&" days"', F(11, True, ORG), al=LT)
-put(ut, "G4", "← pick a month from the drop-down", F(8, False, MUTED, True))
+put(ut, "G4", "← month follows the DASHBOARD picker (click to change)", F(8, False, MUTED, True))
 wb.defined_names["RptMonth"] = DefinedName("RptMonth", attr_text='MATCH(UTILIZATION!$D$4,{"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"},0)')
-dvm = DataValidation(type="list", formula1='"JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"', allow_blank=False, showErrorMessage=True, errorTitle="Month", error="Pick a month from the list (JAN-DEC)."); ut.add_data_validation(dvm); dvm.add("D4")
+
 ut.row_dimensions[4].height = 22
 
 # monthly table: only MONTH + UTILIZATION visible; workings in hidden helper columns T:Z
