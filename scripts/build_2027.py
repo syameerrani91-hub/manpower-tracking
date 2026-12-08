@@ -24,6 +24,7 @@ STAFF = [
     ("MOHAMAD NIZAM", "INSPECTION", "OFFICE"), ("MUHAMMAD EIZAZ FAHMY", "INSPECTION", "OFFICE"),
     ("SHAHRIN", "INSPECTION", "OFFICE"), ("RATHINES", "INSPECTION", "OFFICE"),
     ("HUDES", "INSPECTION", "OFFICE"), ("IZZUDIN", "INSPECTION", "OFFICE"),
+    ("", "INSPECTION", "OFFICE"), ("", "INSPECTION", "OFFICE"),      # spare rows for new office staff
     None,  # gap row
     # site based
     ("RADZI", "INSPECTION", "SITE"), ("BAIJURI BIN BAGAT", "INSPECTION", "SITE"),
@@ -33,11 +34,13 @@ STAFF = [
     ("MOHAMMAD ASRASH NAZMI BIN SAZLI", "INSPECTION", "SITE"), ("MUHAMMAD BIN MOHD SHAH HILLMY", "INSPECTION", "SITE"),
     ("MOHD AZUAN BIN ABD AZIZ", "INSPECTION", "SITE"), ("MOHD AZHAR BIN MOHAMAD", "INSPECTION", "SITE"),
     ("AFIF FAKHRI BIN JAFFRI", "INSPECTION", "SITE"), ("MUHAMMAD SYABIL BIN SHUHAIMI", "INSPECTION", "SITE"),
+    ("", "INSPECTION", "SITE"), ("", "INSPECTION", "SITE"), ("", "INSPECTION", "SITE"),   # spare rows for new site staff
     None,  # gap row
     # HSE
     ("JAWIN BAJING", "HSE", "OFFICE"), ("NURUL SYUHADA BINTI OMAR", "HSE", "OFFICE"),
+    ("", "HSE", "OFFICE"), ("", "HSE", "OFFICE"),                    # spare rows for new HSE staff
 ]
-CAP = 32
+CAP = len(STAFF)   # every row belongs to a group; new staff go into a spare row of their group
 SEP = {i for i, x in enumerate(STAFF) if x is None}   # blank separator rows between groups
 _S = sorted(SEP)
 GROUPS = [("OFFICE BASED", "D8E4BC", "C4D79B"), ("SITE BASED", "FCE4D6", "F8CBAD"), ("HSE", "E4DFEC", "CCC0DA")]  # (label, name fill, no fill)
@@ -146,9 +149,11 @@ for i in range(CAP):
     put(st, f"A{r}", f'=IF(B{r}="","",COUNTA($B${S0}:B{r}))', F(9, False, MUTED), al=C, bd=BOX)
     for c in "BCD": put(st, f"{c}{r}", None, F(9, False, "1F2937"), INPUT, LT if c == "B" else C, None, BOX)
     if i in SEP: st.row_dimensions[r].height = 8
-    if i < len(STAFF) and STAFF[i]: st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
+    if i < len(STAFF) and STAFF[i]:
+        n_, u_, t_ = STAFF[i]
+        st[f"B{r}"].value = n_ or None; st[f"C{r}"].value = u_; st[f"D{r}"].value = t_
 S1 = S0 + CAP - 1
-put(st, f"B{S1+1}", "New staff: type in an empty row. Staff who leave: delete the name.", F(8, False, MUTED, True))
+put(st, f"B{S1+1}", "New staff: type the name in an empty row of the right group (unit + type already filled). Staff who leave: delete the name. Never insert or delete rows.", F(8, False, MUTED, True))
 put(st, f"B{S1+2}", "Name colours: green = office, orange = site, purple = HSE. All staff count in utilization.", F(8, False, MUTED, True))
 dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv); dv.add(f"C{S0}:C{S1}")
 dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv); dv.add(f"D{S0}:D{S1}")
