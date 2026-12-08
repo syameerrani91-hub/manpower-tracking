@@ -64,7 +64,7 @@ DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 # ------------------------------------------------------------------ style
 AR = "Arial"
-ORG, BLK, DARK = "E35205", "141414", "2B2B2B"   # Applus theme: black / orange / white
+ORG, BLK, DARK = "E35205", "333333", "424242"   # Applus theme: black / orange / white
 NAVY, SLATE, INK, MUTED, LINE, BG = BLK, DARK, "1F2937", "6B7280", "8C8C8C", "FFFFFF"
 ACCENT = BLK
 ORG_LT = "F58A4B"
@@ -78,7 +78,7 @@ def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, colo
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
 sd = Side(style="thin", color=LINE)
 BOX = Border(left=sd, right=sd, top=sd, bottom=sd)
-HB = Border(left=Side(style="thin", color="3A3A3A"), right=Side(style="thin", color="3A3A3A"))
+HB = Border(left=Side(style="thin", color="555555"), right=Side(style="thin", color="555555"))
 C = Alignment(horizontal="center", vertical="center")
 CW = Alignment(horizontal="center", vertical="center", wrap_text=True)
 LT = Alignment(horizontal="left", vertical="center", indent=1)
