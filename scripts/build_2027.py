@@ -186,21 +186,25 @@ for m in range(12):
     js.column_dimensions[L(MEND[m] + 1)].width = 1.5
 for k in TOT.values(): js.column_dimensions[k].width = 9
 for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
-band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", 40)
+band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
+for r in (3, 4, 5):          # light toolbar strip under the title, full width
+    for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
+js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, "B8C2D6")
+js.row_dimensions[1].height = 20; js.row_dimensions[2].height = 13
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(js, f"{L(3 + m)}3", SHORT[m], f"'SCHEDULE 2027'!{L(MSTART[m])}6")
 jump(js, f"{L(16)}3", "TOTAL", f"'SCHEDULE 2027'!{TOT['PROJ']}6", NAVY)
-js.row_dimensions[3].height = 20
+js.row_dimensions[3].height = 16
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
-js.row_dimensions[4].height = 18; js.row_dimensions[5].height = 8
+js.row_dimensions[4].height = 15
 # left header
 put(js, "A6", None, fl=FL(NAVY)); put(js, "B6", None, fl=FL(NAVY))
 put(js, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(js, "B7", "NAME", F(9, True, "FFFFFF"), FL(NAVY), LT)
 put(js, "A8", None, fl=FL(SLATE)); put(js, "B8", None, fl=FL(SLATE))
-js.row_dimensions[6].height = 24; js.row_dimensions[7].height = 22; js.row_dimensions[8].height = 15
+js.row_dimensions[6].height = 20; js.row_dimensions[7].height = 18; js.row_dimensions[8].height = 13
 js.freeze_panes = f"C{R0}"
 
 dv = DataValidation(type="list", formula1="=CodeList", allow_blank=True, showErrorMessage=False)
@@ -210,7 +214,10 @@ LEAVE = ["A/L*", "C/L*", "U/L*", "P/L*", "M/L*", "B/L*", "S/L*", "MC", "MC *", "
 cf = js.conditional_formatting
 for m in range(12):
     k = m + 1; c0, c1 = L(MSTART[m]), L(MEND[m])
-    put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(NAVY), Alignment(horizontal="left", vertical="center", indent=1))
+    put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(NAVY), C)
+    g = MEND[m] + 1          # gap column after the month: navy in header, light in body
+    for r in (6, 7, 8): js.cell(r, g).fill = FL(NAVY)
+    for r in range(R0, R1 + 1): js.cell(r, g).fill = FL(BG)
     for c in range(MSTART[m] + 1, MEND[m] + 1): js.cell(6, c).fill = FL(NAVY)
     js.merge_cells(f"{c0}6:{c1}6")
     for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
@@ -241,8 +248,8 @@ for key, lab in zip(KEYS, ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
     c = TOT[key]
     put(js, f"{c}6", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
     js.merge_cells(f"{c}6:{c}8")
-put(js, f"{TOT['PROJ']}5", "YEAR TOTAL", F(8, True, MUTED), al=C); js.merge_cells(f"{TOT['PROJ']}5:{TOT['MC']}5")
-js.row_dimensions[5].height = 14
+put(js, f"{TOT['PROJ']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); js.merge_cells(f"{TOT['PROJ']}5:{TOT['MC']}5")
+js.row_dimensions[5].height = 11
 for i in range(CAP):
     r = R0 + i; s = S0 + i
     js.row_dimensions[r].height = 30
