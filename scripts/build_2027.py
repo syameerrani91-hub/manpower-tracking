@@ -50,12 +50,7 @@ HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasa
 HDATES = {datetime.date.fromisoformat(d) for d, _, _ in HOLIDAYS}
 
 CODES = [("MOB", "Mobilization to site", "MOB"), ("DEMOB", "Demobilization from site", "MOB"),
-         ("REPORT", "Reporting", "REPORT"), ("OFFICE", "Office work", "OFFICE"), ("WFH", "Work from home", "OFFICE"),
-         ("TRAINING", "Course / training / work permit", "TRAIN"),
-         ("A/L", "Annual leave", "LEAVE"), ("HALF A/L", "Half-day annual leave", "LEAVE"), ("S/L", "Sick leave", "LEAVE"),
-         ("MC", "Medical certificate", "LEAVE"), ("H/L", "Hospitalization leave", "LEAVE"), ("C/L", "Compassionate leave", "LEAVE"),
-         ("U/L", "Unpaid leave", "LEAVE"), ("P/L", "Paternity leave", "LEAVE"), ("M/L", "Maternity leave", "LEAVE"),
-         ("B/L", "Bereavement leave", "LEAVE")]
+         ("A/L", "Annual leave", "LEAVE"), ("MC", "Medical leave (MC)", "MC")]
 MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
 SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -67,8 +62,7 @@ ACCENT = "2F6FB2"
 COL = {  # (fill, text)
     "JOB": ("C9EBD3", "14532D"), "MOB": ("CFE0F5", "1E3A8A"), "REPORT": ("E5D9F5", "5B21B6"),
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
-    "PH": ("F6C9C9", "7F1D1D"), "WEEKEND": ("DCE1E8", "4B5563")}
-WEEKEND_HDR, PH_HDR = "5B6B85", "B42318"
+    "MC": ("F8C4C4", "991B1B")}
 
 def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, color=c, italic=i, underline=None)
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
@@ -157,19 +151,16 @@ wb.defined_names["Holidays"] = DefinedName("Holidays", attr_text=f"SETTINGS!$F${
 
 section(st, "J7", "STATUS CODES", 11)
 put(st, "J8", "CODE", F(9, True, "FFFFFF"), FL(NAVY), C); put(st, "K8", "MEANING", F(9, True, "FFFFFF"), FL(NAVY), C)
-put(st, "J9", "026 / AM-P-27-xxx", F(9, True, COL["JOB"][1]), FL(COL["JOB"][0]), C, None, BOX)
-put(st, "K9", "Job code / site (any other text = JOB)", al=LT, bd=BOX)
+put(st, "J9", "Project No (type)", F(9, True, COL["JOB"][1]), FL(COL["JOB"][0]), C, None, BOX)
+put(st, "K9", "Type the project no. yourself, e.g. AM-P-27-001", al=LT, bd=BOX)
 for i, (k, m, g) in enumerate(CODES):
     r = 10 + i
     put(st, f"J{r}", k, F(9, True, COL[g][1]), FL(COL[g][0]), C, None, BOX)
     put(st, f"K{r}", m, al=LT, bd=BOX)
 CODE_R1 = 9 + len(CODES)
-for i, (lab, key) in enumerate([("Public holiday", "PH"), ("Weekend (Sat / Sun)", "WEEKEND")]):
-    r = CODE_R1 + 2 + i
-    put(st, f"J{r}", None, fl=FL(COL[key][0]), bd=BOX); put(st, f"K{r}", lab, al=LT)
 wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
-r = CODE_R1 + 5
-for t in ["Utilization = all work days (job, MOB/DEMOB, report,", "   office/WFH, training) ÷ (working days − leave).",
+r = CODE_R1 + 2
+for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (working days − A/L − MC).", "HALF A/L also works (counts 0.5 day leave).",
           "Working days = Mon-Fri minus public holidays."]:
     put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
@@ -178,32 +169,26 @@ js.sheet_view.zoomScale = 90
 js.sheet_properties.tabColor = ACCENT
 DC0, DC1 = 3, 33
 D0, D1 = L(DC0), L(DC1)
-SUMC = {k: L(DC1 + 2 + i) for i, k in enumerate(["WORK", "SITE", "OFFICE", "LEAVE"])}   # AI..AL
+SUMC = {k: L(DC1 + 2 + i) for i, k in enumerate(["PROJ", "MOB", "AL", "MC"])}   # AI..AL
 LASTC = DC1 + 5
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 36
-for c in range(DC0, DC1 + 1): js.column_dimensions[L(c)].width = 6.3
+for c in range(DC0, DC1 + 1): js.column_dimensions[L(c)].width = 11
 js.column_dimensions[L(DC1 + 1)].width = 1.5
 for k in SUMC.values(): js.column_dimensions[k].width = 8.5
-band(js, f"MANPOWER SCHEDULE {YEAR}", "Click a cell and pick a code from the drop-down, or type the job code (e.g. 026). Blank = available.", LASTC)
+band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
 # month navigation (row 3) + legend (row 4)
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 BH = CAP + 3
 B0 = 6
 def brow(m): return B0 + m * BH
 for m in range(12):
-    a, b = L(DC0 + m * 2), L(DC0 + m * 2 + 1)
-    jump(js, f"{a}3", SHORT[m], f"'SCHEDULE 2027'!A{brow(m)}")
-    js[f"{b}3"].fill = FL(SLATE); js.merge_cells(f"{a}3:{b}3")
+    jump(js, f"{L(DC0 + m)}3", SHORT[m], f"'SCHEDULE 2027'!A{brow(m)}")
 js.row_dimensions[3].height = 20
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
-chips = [("JOB", "JOB"), ("MOB / DEMOB", "MOB"), ("REPORT", "REPORT"), ("OFFICE / WFH", "OFFICE"), ("TRAINING", "TRAIN"),
-         ("LEAVE / MC", "LEAVE"), ("PUBLIC HOLIDAY", "PH"), ("WEEKEND", "WEEKEND")]
+chips = [("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]
 for j, (t, k) in enumerate(chips):
-    a, b = L(DC0 + j * 3), L(DC0 + j * 3 + 2)
-    put(js, f"{a}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
-    for cc in range(DC0 + j * 3 + 1, DC0 + j * 3 + 3): js.cell(4, cc).fill = FL(COL[k][0])
-    js.merge_cells(f"{a}4:{b}4")
+    put(js, f"{L(DC0 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
 js.row_dimensions[4].height = 18; js.row_dimensions[5].height = 8
 js.freeze_panes = "C5"
 
@@ -224,20 +209,17 @@ for m in range(12):
     for d in range(1, 32):
         col = DC0 + d - 1; c = L(col)
         date = datetime.date(YEAR, k, d) if d <= ndays else None
-        kind = None if date is None else "PH" if date in HDATES else "WE" if date.weekday() >= 5 else ""
-        top = NAVY if kind in ("", None) else (PH_HDR if kind == "PH" else WEEKEND_HDR)
-        sub = SLATE if kind in ("", None) else (PH_HDR if kind == "PH" else WEEKEND_HDR)
-        if date is None: top = sub = "8A94A6"
+        top, sub = (NAVY, SLATE) if date else ("8A94A6", "8A94A6")
         put(js, f"{c}{T}", f"=IF({d}<=DAY(EOMONTH(DATE(Tahun,{k},1),0)),DATE(Tahun,{k},{d}),0)", F(11, True, "FFFFFF"), FL(top), C, "d;;", HB)
         put(js, f"{c}{T+1}", f'=IF({c}{T}=0,"",CHOOSE(WEEKDAY({c}{T},2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))',
             F(8, False, "E5E9F0"), FL(sub), C, None, HB)
-        body = "8A94A6" if date is None else COL["PH"][0] if kind == "PH" else COL["WEEKEND"][0] if kind == "WE" else None
+        body = "8A94A6" if date is None else None
         for r in range(R0, R1 + 1):
             cell = js.cell(r, col)
-            cell.font = F(7); cell.border = BOX
+            cell.font = F(8); cell.border = BOX
             cell.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
             if body: cell.fill = FL(body)
-    for key, lab in zip(["WORK", "SITE", "OFFICE", "LEAVE"], ["Total\nWork", "Site +\nReport", "Office /\nTraining", "Leave /\nMC"]):
+    for key, lab in zip(["PROJ", "MOB", "AL", "MC"], ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
         col = SUMC[key]
         put(js, f"{col}{T}", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{col}{T+1}", None, fl=FL(NAVY))
         js.merge_cells(f"{col}{T}:{col}{T+1}")
@@ -247,26 +229,22 @@ for m in range(12):
         put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
         put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
         rng = f"{D0}{r}:{D1}{r}"
-        K_, S_, O_, C_ = (SUMC[x] for x in ["WORK", "SITE", "OFFICE", "LEAVE"])
-        put(js, f"{O_}{r}", f"={cnt(rng, ['OFFICE*', 'WFH*', 'TRAINING*'])}", F(9), zebra, C, "0;-0;", BOX)
-        put(js, f"{C_}{r}", f"={cnt(rng, LEAVE)}+0.5*COUNTIF({rng},\"HALF*\")", F(9, False, COL["LEAVE"][1]), zebra, C, "General;-General;", BOX)
-        put(js, f"{S_}{r}", f"=MAX(0,COUNTA({rng})-{O_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))", F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
-        put(js, f"{K_}{r}", f"={S_}{r}+{O_}{r}", F(9, True), zebra, C, "0;-0;", BOX)
+        P_, M_, A_, MC_ = (SUMC[x] for x in ["PROJ", "MOB", "AL", "MC"])
+        put(js, f"{M_}{r}", f"={cnt(rng, ['MOB*', 'DEMOB*'])}", F(9, False, COL["MOB"][1]), zebra, C, "0;-0;", BOX)
+        put(js, f"{A_}{r}", f"={cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")", F(9, False, COL["LEAVE"][1]), zebra, C, "General;-General;", BOX)
+        put(js, f"{MC_}{r}", f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}", F(9, False, COL["MC"][1]), zebra, C, "0;-0;", BOX)
+        put(js, f"{P_}{r}", f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))", F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
     # entries coloured by code (overrides the weekend / holiday column fill)
     grid = f"{D0}{R0}:{D1}{R1}"; tl = f"{D0}{R0}"
     dv.add(grid)
     cf = js.conditional_formatting
-    rules = [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L", "S/L", "MC", "H/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"),
-             (["REPORT"], "REPORT"), (["OFFICE", "WFH"], "OFFICE"), (["TRAINING"], "TRAIN")]
+    rules = [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB")]
     for pats, key in rules:
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
-    # holidays added later in SETTINGS still get shaded
-    cf.add(grid, FormulaRule(formula=[f"COUNTIF(Holidays,{D0}${T})>0"], fill=FL(COL["PH"][0])))
     hdr = f"{D0}{T}:{D1}{T+1}"
     cf.add(hdr, FormulaRule(formula=[f"{D0}${T}=TODAY()"], fill=FL("F59E0B"), font=Font(color="FF000000", bold=True)))
-    cf.add(hdr, FormulaRule(formula=[f"COUNTIF(Holidays,{D0}${T})>0"], fill=FL(PH_HDR)))
 js.page_setup.orientation = "landscape"; js.page_setup.fitToWidth = 1; js.page_setup.fitToHeight = 0
 js.sheet_properties.pageSetUpPr.fitToPage = True
 SCH = "'SCHEDULE 2027'!"
@@ -275,9 +253,9 @@ SCH = "'SCHEDULE 2027'!"
 sm.sheet_properties.tabColor = "15803D"
 sm.column_dimensions["A"].width = 5; sm.column_dimensions["B"].width = 38
 for j in range(12): sm.column_dimensions[L(3 + j)].width = 7
-for c, w in zip("OPQRS", [9, 2, 11, 12, 9]): sm.column_dimensions[c].width = w
-band(sm, f"MANPOWER SUMMARY {YEAR}", "Total work days per staff per month (site + report + office + training). Auto-calculated from SCHEDULE 2027.", 19)
-heads = ["NO", "NAME"] + SHORT + ["TOTAL", None, "SITE\nWORKDAY\n+ REPORT", "OFFICE /\nCOURSE /\nTRAINING", "LEAVE /\nMC"]
+for c, w in zip("OPQRST", [9, 2, 10, 10, 8, 8]): sm.column_dimensions[c].width = w
+band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 20)
+heads = ["NO", "NAME"] + SHORT + ["TOTAL", None, "PROJECT\nDAYS", "MOB /\nDEMOB", "A/L", "MC"]
 for i, h in enumerate(heads):
     if h is None: continue
     c = L(i + 1)
@@ -296,14 +274,14 @@ for i in range(CAP):
     put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), zebra, NAME_AL, None, BOX)
     for j in range(12):
-        put(sm, f"{L(3+j)}{r}", f"={SCH}{SUMC['WORK']}{BLOCK[j][1] + i}", F(9), zebra, C, "0;-0;", BOX)
+        put(sm, f"{L(3+j)}{r}", f"={SCH}{SUMC['PROJ']}{BLOCK[j][1] + i}+{SCH}{SUMC['MOB']}{BLOCK[j][1] + i}", F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("EEF2F7"), C, "0;-0;", BOX)
-    for col, key in (("Q", "SITE"), ("R", "OFFICE"), ("S", "LEAVE")):
+    for col, key in (("Q", "PROJ"), ("R", "MOB"), ("S", "AL"), ("T", "MC")):
         f = "=" + "+".join(f"{SCH}{SUMC[key]}{BLOCK[j][1] + i}" for j in range(12))
-        put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col == "S" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
+        put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col in "ST" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
-for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S"]:
+for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S", "T"]:
     put(sm, f"{c}{RT}", f"=SUM({c}{RR0}:{c}{RT-1})", F(9, True, "FFFFFF"), FL(NAVY), C, "#,##0;-#,##0;-")
 sm.freeze_panes = f"C{RR0}"
 sm.conditional_formatting.add(f"B{RR0}:B{RT-1}", FormulaRule(formula=[f'SETTINGS!$D{S0}="OFFICE"'], fill=FL("FFF1A8")))
@@ -316,7 +294,7 @@ ut.sheet_properties.tabColor = "B45309"
 widths = {"A": 2, "B": 13, "C": 11, "D": 11, "E": 12, "F": 12, "G": 12, "H": 12, "I": 12, "J": 12, "K": 2,
           "L": 5, "M": 34, "N": 10, "O": 10, "P": 10, "Q": 10, "R": 12}
 for k, w in widths.items(): ut.column_dimensions[k].width = w
-band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "All staff (site + office). Utilization = work days (site + report + office + training) ÷ (working days − leave).", 18)
+band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "All staff. Utilization = (project + MOB/DEMOB days) ÷ (working days − A/L − MC).", 18)
 # report period
 put(ut, "B4", "Report up to", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
 put(ut, "D4", "=IF(YEAR(TODAY())=Tahun,MONTH(TODAY()),IF(YEAR(TODAY())>Tahun,12,1))", F(11, True, "1D4ED8"), INPUT, C, "0", BOX)
@@ -329,7 +307,7 @@ ut.row_dimensions[4].height = 22
 # monthly table
 M0 = 13
 section(ut, f"B{M0-1}", "MONTHLY UTILIZATION  (all staff)", 10)
-mh = ["MONTH", "WORKING\nDAYS", "HEAD-\nCOUNT", "AVAILABLE\nMAN-DAYS", "SITE\nMAN-DAYS", "OFFICE /\nTRAINING", "LEAVE\nDAYS", "UTILIZATION", "vs TARGET"]
+mh = ["MONTH", "WORKING\nDAYS", "HEAD-\nCOUNT", "AVAILABLE\nMAN-DAYS", "PROJECT\nMAN-DAYS", "MOB /\nDEMOB", "A/L + MC", "UTILIZATION", "vs TARGET"]
 for i, h in enumerate(mh):
     put(ut, f"{L(2+i)}{M0}", h, F(8, True, "FFFFFF"), FL(NAVY), CW)
 ut.row_dimensions[M0].height = 30
@@ -342,10 +320,10 @@ for j in range(12):
     c.hyperlink = Hyperlink(ref=f"B{r}", location=f"{SCH}A{brow(j)}")
     put(ut, f"C{r}", f"=NETWORKDAYS(DATE(Tahun,{j+1},1),EOMONTH(DATE(Tahun,{j+1},1),0),Holidays)", F(9), zebra, C, "0", BOX)
     put(ut, f"D{r}", f'=COUNTIF({NAME_RNG},"?*")', F(9), zebra, C, "0", BOX)
-    put(ut, f"H{r}", f'=SUM({blk("LEAVE")})', F(9, False, COL["LEAVE"][1]), zebra, C, 'General;-General;"-"', BOX)
+    put(ut, f"H{r}", f'=SUM({blk("AL")})+SUM({blk("MC")})', F(9, False, COL["LEAVE"][1]), zebra, C, 'General;-General;"-"', BOX)
     put(ut, f"E{r}", f"=MAX(0,C{r}*D{r}-H{r})", F(9), zebra, C, "General", BOX)
-    put(ut, f"F{r}", f'=SUM({blk("SITE")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
-    put(ut, f"G{r}", f'=SUM({blk("OFFICE")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
+    put(ut, f"F{r}", f'=SUM({blk("PROJ")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
+    put(ut, f"G{r}", f'=SUM({blk("MOB")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
     put(ut, f"I{r}", f"=IF(E{r}=0,0,(F{r}+G{r})/E{r})", F(10, True), zebra, C, "0%", BOX)
     put(ut, f"J{r}", f'=IF(F{r}+G{r}=0,"–",IF(I{r}>=Target,"▲ On target",IF(I{r}>=Target-0.15,"● Near","▼ Below")))', F(8, True), zebra, C, None, BOX)
 MT = M0 + 13
@@ -365,7 +343,7 @@ yrng = lambda c: f"SUMPRODUCT(({c}{M0+1}:{c}{M0+12})*(ROW({c}{M0+1}:{c}{M0+12})-
 kpis = [("YTD UTILIZATION", f"=IF({yrng('E')}=0,0,({yrng('F')}+{yrng('G')})/{yrng('E')})", "0%"),
         ("WORK MAN-DAYS (YTD)", f"={yrng('F')}+{yrng('G')}", "#,##0"),
         ("TOTAL STAFF", f"=D{M0+1}", "0"),
-        ("LEAVE DAYS (YTD)", f"={yrng('H')}", "General")]
+        ("A/L + MC (YTD)", f"={yrng('H')}", "General")]
 for i, (lab, fm, nf) in enumerate(kpis):
     a, b = L(2 + i * 2), L(3 + i * 2)
     for rr in (6, 7, 8):
@@ -382,7 +360,7 @@ ucf.add("B7:C8", FormulaRule(formula=["AND($B$7>0,$B$7<Target)"], font=Font(colo
 # per-staff YTD table
 P0 = 6
 section(ut, "L4", "UTILIZATION BY STAFF  (Jan – report month)", 18)
-for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "LEAVE\nDAYS", "AVAILABLE\nDAYS", "UTILIZATION"]):
+for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "A/L +\nMC", "AVAILABLE\nDAYS", "UTILIZATION"]):
     put(ut, f"{L(12+i)}{P0}", h, F(8, True, "FFFFFF"), FL(NAVY), CW)
 ut.row_dimensions[P0].height = 30
 for i in range(CAP):
@@ -391,8 +369,8 @@ for i in range(CAP):
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
     put(ut, f"N{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!D{s})', F(8, False, MUTED), zebra, C, None, BOX)
-    site = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['WORK']}{BLOCK[j][1] + i}" for j in range(12))
-    leave = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['LEAVE']}{BLOCK[j][1] + i}" for j in range(12))
+    site = "+".join(f"({j+1}<=RptMonth)*({SCH}{SUMC['PROJ']}{BLOCK[j][1] + i}+{SCH}{SUMC['MOB']}{BLOCK[j][1] + i})" for j in range(12))
+    leave = "+".join(f"({j+1}<=RptMonth)*({SCH}{SUMC['AL']}{BLOCK[j][1] + i}+{SCH}{SUMC['MC']}{BLOCK[j][1] + i})" for j in range(12))
     put(ut, f"O{r}", f'=IF(M{r}="","",{site})', F(9, True, COL["JOB"][1]), zebra, C, "0", BOX)
     put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "General", BOX)
     put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,SUMPRODUCT(($C${M0+1}:$C${M0+12})*(ROW($C${M0+1}:$C${M0+12})-{M0}<=RptMonth))-P{r}))', F(9), zebra, C, "General", BOX)
@@ -407,7 +385,7 @@ bar.set_categories(Reference(ut, min_col=2, min_row=M0 + 1, max_row=M0 + 12))
 bar.series[0].graphicalProperties.solidFill = "1F2A44"; bar.series[0].graphicalProperties.line.noFill = True
 bar.series[0].tx = None
 from openpyxl.chart.series import SeriesLabel
-bar.series[0].tx = SeriesLabel(v="Site man-days"); bar.series[1].tx = SeriesLabel(v="Office / training man-days")
+bar.series[0].tx = SeriesLabel(v="Project man-days"); bar.series[1].tx = SeriesLabel(v="MOB / DEMOB")
 bar.series[1].graphicalProperties.solidFill = "9DB4D9"; bar.series[1].graphicalProperties.line.noFill = True
 bar.gapWidth = 70
 bar.y_axis.title = "Man-days"; bar.y_axis.majorGridlines = None
