@@ -37,7 +37,7 @@ CAP = 30
 HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasan Am 2027, Bahagian Kabinet JPM) - Sarawak
     ("2027-01-01", "New Year's Day", "National"), ("2027-02-06", "Chinese New Year", "National"),
     ("2027-02-07", "Chinese New Year (Day 2)", "National"), ("2027-02-08", "Chinese New Year (replacement)", "National"),
-    ("2027-02-24", "Nuzul Al-Quran", "Not Sarawak*"), ("2027-03-10", "Hari Raya Aidilfitri", "National"),
+    ("2027-02-24", "Nuzul Al-Quran", "Company"), ("2027-03-10", "Hari Raya Aidilfitri", "National"),
     ("2027-03-11", "Hari Raya Aidilfitri (Day 2)", "National"), ("2027-03-26", "Good Friday", "Sarawak"),
     ("2027-05-01", "Labour Day", "National"), ("2027-05-17", "Hari Raya Haji", "National"),
     ("2027-05-20", "Wesak Day", "National"), ("2027-06-01", "Gawai Dayak", "Sarawak"),
@@ -46,7 +46,7 @@ HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasa
     ("2027-07-22", "Sarawak Independence Day", "Sarawak"), ("2027-08-15", "Prophet Muhammad's Birthday", "National"),
     ("2027-08-16", "Prophet's Birthday (replacement)", "National"), ("2027-08-31", "National Day", "National"),
     ("2027-09-16", "Malaysia Day", "National"), ("2027-10-09", "Sarawak Governor's Birthday", "Sarawak"),
-    ("2027-10-28", "Deepavali", "Not Sarawak*"), ("2027-12-25", "Christmas Day", "National"),
+    ("2027-10-28", "Deepavali", "Company"), ("2027-12-25", "Christmas Day", "National"),
 ]
 HDATES = {datetime.date.fromisoformat(d) for d, _, _ in HOLIDAYS}
 
@@ -153,7 +153,7 @@ for i in range(H1 - H0 + 1):
         d, n, note = HOLIDAYS[i]
         st[f"F{r}"].value = datetime.datetime.fromisoformat(d); st[f"G{r}"].value = n; st[f"H{r}"].value = note or None
 put(st, f"F{H1+1}", "Source: Jadual Hari Kelepasan Am 2027 (Bahagian Kabinet, JPM) via kalendar.ecentral.my.", F(8, False, MUTED, True))
-put(st, f"F{H1+2}", "* Not a Sarawak holiday - kept because the 2026 schedule observed it. Delete the row if not applicable.", F(8, False, MUTED, True))
+put(st, f"F{H1+2}", "Company = not a Sarawak gazetted holiday, observed by the company.", F(8, False, MUTED, True))
 wb.defined_names["Holidays"] = DefinedName("Holidays", attr_text=f"SETTINGS!$F${H0}:$F${H1}")
 
 section(st, "J7", "STATUS CODES", 11)
