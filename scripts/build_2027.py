@@ -34,18 +34,19 @@ STAFF = [
 ]
 CAP = 30
 
-HOLIDAYS = [
-    ("2027-01-01", "New Year's Day", ""), ("2027-02-06", "Chinese New Year", ""),
-    ("2027-02-07", "Chinese New Year (Day 2)", ""), ("2027-02-08", "Chinese New Year (replacement)", "estimate"),
-    ("2027-02-24", "Nuzul Al-Quran", "estimate"), ("2027-03-10", "Hari Raya Aidilfitri", "estimate"),
-    ("2027-03-11", "Hari Raya Aidilfitri (Day 2)", "estimate"), ("2027-03-26", "Good Friday", ""),
-    ("2027-05-01", "Labour Day", ""), ("2027-05-17", "Hari Raya Aidiladha", "estimate"),
-    ("2027-05-20", "Wesak Day", "estimate"), ("2027-06-01", "Gawai Dayak", ""),
-    ("2027-06-02", "Gawai Dayak (Day 2)", ""), ("2027-06-07", "Agong's Birthday", ""),
-    ("2027-06-08", "Awal Muharram (replacement)", "estimate"), ("2027-07-22", "Sarawak Day", ""),
-    ("2027-08-16", "Prophet's Birthday (replacement)", "estimate"), ("2027-08-31", "National Day", ""),
-    ("2027-09-16", "Malaysia Day", ""), ("2027-10-09", "Sarawak Governor's Birthday", "estimate"),
-    ("2027-10-29", "Deepavali", "estimate"), ("2027-12-25", "Christmas Day", ""),
+HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasan Am 2027, Bahagian Kabinet JPM) - Sarawak
+    ("2027-01-01", "New Year's Day", "National"), ("2027-02-06", "Chinese New Year", "National"),
+    ("2027-02-07", "Chinese New Year (Day 2)", "National"), ("2027-02-08", "Chinese New Year (replacement)", "National"),
+    ("2027-02-24", "Nuzul Al-Quran", "Not Sarawak*"), ("2027-03-10", "Hari Raya Aidilfitri", "National"),
+    ("2027-03-11", "Hari Raya Aidilfitri (Day 2)", "National"), ("2027-03-26", "Good Friday", "Sarawak"),
+    ("2027-05-01", "Labour Day", "National"), ("2027-05-17", "Hari Raya Haji", "National"),
+    ("2027-05-20", "Wesak Day", "National"), ("2027-06-01", "Gawai Dayak", "Sarawak"),
+    ("2027-06-02", "Gawai Dayak (Day 2)", "Sarawak"), ("2027-06-06", "Awal Muharram", "National"),
+    ("2027-06-07", "Agong's Birthday", "National"), ("2027-06-08", "Awal Muharram (replacement)", "National"),
+    ("2027-07-22", "Sarawak Independence Day", "Sarawak"), ("2027-08-15", "Prophet Muhammad's Birthday", "National"),
+    ("2027-08-16", "Prophet's Birthday (replacement)", "National"), ("2027-08-31", "National Day", "National"),
+    ("2027-09-16", "Malaysia Day", "National"), ("2027-10-09", "Sarawak Governor's Birthday", "Sarawak"),
+    ("2027-10-28", "Deepavali", "Not Sarawak*"), ("2027-12-25", "Christmas Day", "National"),
 ]
 HDATES = {datetime.date.fromisoformat(d) for d, _, _ in HOLIDAYS}
 
@@ -115,7 +116,7 @@ for ws in (js, ut, sm, st): ws.sheet_view.showGridLines = False
 
 # ================================================================== SETTINGS
 st.sheet_properties.tabColor = "8A94A6"
-for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 10, "I": 3, "J": 18, "K": 32}.items():
+for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 13, "I": 3, "J": 18, "K": 32}.items():
     st.column_dimensions[k].width = w
 band(st, "SETTINGS", "Yellow cells can be edited. Names typed here appear in every month of the schedule.", 11)
 put(st, "A4", "Year", F(9, True, MUTED), al=LT); put(st, "B4", YEAR, F(11, True, NAVY), al=LT, nf="0")
@@ -151,7 +152,8 @@ for i in range(H1 - H0 + 1):
     if i < len(HOLIDAYS):
         d, n, note = HOLIDAYS[i]
         st[f"F{r}"].value = datetime.datetime.fromisoformat(d); st[f"G{r}"].value = n; st[f"H{r}"].value = note or None
-put(st, f"F{H1+1}", "'estimate' = depends on moon sighting / official gazette. Please verify.", F(8, False, MUTED, True))
+put(st, f"F{H1+1}", "Source: Jadual Hari Kelepasan Am 2027 (Bahagian Kabinet, JPM) via kalendar.ecentral.my.", F(8, False, MUTED, True))
+put(st, f"F{H1+2}", "* Not a Sarawak holiday - kept because the 2026 schedule observed it. Delete the row if not applicable.", F(8, False, MUTED, True))
 wb.defined_names["Holidays"] = DefinedName("Holidays", attr_text=f"SETTINGS!$F${H0}:$F${H1}")
 
 section(st, "J7", "STATUS CODES", 11)
