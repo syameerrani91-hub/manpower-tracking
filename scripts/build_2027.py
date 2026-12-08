@@ -161,7 +161,7 @@ CODE_R1 = 9 + len(CODES)
 wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
 r = CODE_R1 + 2
 for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − A/L − MC).", "HALF A/L also works (counts 0.5 day leave).",
-          "Working days = Mon-Fri minus public holidays."]:
+          "Days in month = all calendar days (weekends included)."]:
     put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
 # ================================================================== SCHEDULE 2027
@@ -173,7 +173,7 @@ SUMC = {k: L(DC1 + 2 + i) for i, k in enumerate(["PROJ", "MOB", "AL", "MC"])}   
 LASTC = DC1 + 5
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 36
-for c in range(DC0, DC1 + 1): js.column_dimensions[L(c)].width = 14
+for c in range(DC0, DC1 + 1): js.column_dimensions[L(c)].width = 11
 js.column_dimensions[L(DC1 + 1)].width = 1.5
 for k in SUMC.values(): js.column_dimensions[k].width = 8.5
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
@@ -202,7 +202,7 @@ for m in range(12):
     ndays = (datetime.date(YEAR + (k == 12), k % 12 + 1, 1) - datetime.date(YEAR, k, 1)).days
     put(js, f"A{T}", None, fl=FL(NAVY)); put(js, f"A{T+1}", "NO", F(8, True, "C9D2E3"), FL(SLATE), C)
     put(js, f"B{T}", f'="{MONTHS[m]} "&Tahun', F(13, True, "FFFFFF"), FL(NAVY), LT)
-    put(js, f"B{T+1}", f'="Working days: "&NETWORKDAYS(DATE(Tahun,{k},1),EOMONTH(DATE(Tahun,{k},1),0),Holidays)', F(8, False, "C9D2E3"), FL(SLATE), LT)
+    put(js, f"B{T+1}", f'="Days in month: "&DAY(EOMONTH(DATE(Tahun,{k},1),0))', F(8, False, "C9D2E3"), FL(SLATE), LT)
     js.row_dimensions[T].height = 26; js.row_dimensions[T + 1].height = 15
     R0 = T + 2; R1 = R0 + CAP - 1
     BLOCK.append((m, R0))
@@ -217,7 +217,7 @@ for m in range(12):
         for r in range(R0, R1 + 1):
             cell = js.cell(r, col)
             cell.font = F(9); cell.border = BOX
-            cell.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
             if body: cell.fill = FL(body)
     for key, lab in zip(["PROJ", "MOB", "AL", "MC"], ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
         col = SUMC[key]
@@ -225,6 +225,7 @@ for m in range(12):
         js.merge_cells(f"{col}{T}:{col}{T+1}")
     for i in range(CAP):
         r = R0 + i; s = S0 + i
+        js.row_dimensions[r].height = 30
         zebra = FL("F8FAFC") if i % 2 else None
         put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
         put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
@@ -263,10 +264,10 @@ for i, h in enumerate(heads):
     if 2 <= i < 14:
         sm[f"{c}4"].hyperlink = Hyperlink(ref=f"{c}4", location=f"{SCH}A{brow(i-2)}")
 sm.row_dimensions[4].height = 42
-put(sm, "B5", "Working days (Mon-Fri less public holidays)", F(8, False, MUTED, True), FL(BG), LT)
+put(sm, "B5", "Days in month", F(8, False, MUTED, True), FL(BG), LT)
 put(sm, "A5", None, fl=FL(BG))
 for j in range(12):
-    put(sm, f"{L(3+j)}5", f"=NETWORKDAYS(DATE(Tahun,{j+1},1),EOMONTH(DATE(Tahun,{j+1},1),0),Holidays)", F(8, True, MUTED), FL(BG), C)
+    put(sm, f"{L(3+j)}5", f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))", F(8, True, MUTED), FL(BG), C)
 RR0 = 6
 for i in range(CAP):
     r = RR0 + i; s = S0 + i
