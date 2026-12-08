@@ -452,6 +452,9 @@ for ws_ in (ut, sm, st):
 
 wb.active = 0
 wb.calculation.fullCalcOnLoad = True
+# month banner in SCHEDULE also shows that month's utilization (from UTILIZATION monthly table)
+for m in range(12):
+    js[f"{L(MSTART[m])}6"].value = f'="{MONTHS[m]} "&Tahun&"   ·   UTILIZATION "&TEXT(UTILIZATION!$Z${M0 + 1 + m},"0%")'
 # separator rows between staff groups: one solid black line across each table
 for k_ in SEP:
     for c in range(1, TOT0 + len(TKEYS)): js.cell(R0 + k_, c).fill = FL(BLK)
