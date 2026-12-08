@@ -178,16 +178,18 @@ for m in range(12):
     nd = (datetime.date(YEAR + (m == 11), (m + 1) % 12 + 1, 1) - datetime.date(YEAR, m + 1, 1)).days
     MSTART.append(col); MEND.append(col + nd - 1); col += nd + 1        # +1 = gap column between months
 TOT0 = col                              # visible year totals
-TOT = {k: L(TOT0 + i) for i, k in enumerate(KEYS)}
-HLP0 = TOT0 + len(KEYS) + 1             # hidden per-month helper columns
+TKEYS = ["WORK", "AL", "MC"]          # WORK = project + MOB/DEMOB
+TOT = {k: L(TOT0 + i) for i, k in enumerate(TKEYS)}
+HLP0 = TOT0 + len(TKEYS) + 1             # hidden per-month helper columns
 def HCOL(key, m): return L(HLP0 + m * 4 + KEYS.index(key))
-LASTC = TOT0 + len(KEYS) - 1
+LASTC = TOT0 + len(TKEYS) - 1
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 34
 for m in range(12):
     for c in range(MSTART[m], MEND[m] + 1): js.column_dimensions[L(c)].width = 11
     js.column_dimensions[L(MEND[m] + 1)].width = 1.5
 for k in TOT.values(): js.column_dimensions[k].width = 9
+js.column_dimensions[TOT["WORK"]].width = 12
 for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
@@ -197,7 +199,7 @@ js.row_dimensions[1].height = 20; js.row_dimensions[2].height = 13
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(js, f"{L(3 + m)}3", SHORT[m], f"'SCHEDULE 2027'!{L(MSTART[m])}6")
-jump(js, f"{L(16)}3", "TOTAL", f"'SCHEDULE 2027'!{TOT['PROJ']}6", NAVY)
+jump(js, f"{L(16)}3", "TOTAL", f"'SCHEDULE 2027'!{TOT['WORK']}6", NAVY)
 js.row_dimensions[3].height = 16
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]):
@@ -247,11 +249,11 @@ for m in range(12):
         js[f"{MC_}{r}"] = f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}"
         js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
 # year totals (visible) + staff names
-for key, lab in zip(KEYS, ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
+for key, lab in zip(TKEYS, ["Work Days\n(Project +\nMOB/DEMOB)", "A/L", "MC"]):
     c = TOT[key]
     put(js, f"{c}6", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
     js.merge_cells(f"{c}6:{c}8")
-put(js, f"{TOT['PROJ']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); js.merge_cells(f"{TOT['PROJ']}5:{TOT['MC']}5")
+put(js, f"{TOT['WORK']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); js.merge_cells(f"{TOT['WORK']}5:{TOT['MC']}5")
 js.row_dimensions[5].height = 11
 for i in range(CAP):
     r = R0 + i; s = S0 + i
@@ -259,8 +261,9 @@ for i in range(CAP):
     zebra = FL("F8FAFC") if i % 2 else None
     put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
-    for key, colr, nf in (("PROJ", COL["JOB"][1], "0;-0;"), ("MOB", COL["MOB"][1], "0;-0;"), ("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
-        put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, key == "PROJ", colr), zebra, C, nf, BOX)
+    put(js, f"{TOT['WORK']}{r}", "=" + "+".join(f"{HCOL(k_, m)}{r}" for m in range(12) for k_ in ("PROJ", "MOB")), F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
+    for key, colr, nf in (("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
+        put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, False, colr), zebra, C, nf, BOX)
 js.page_setup.orientation = "landscape"
 SCH = "'SCHEDULE 2027'!"
 def SREF(key, m, i): return f"{SCH}{HCOL(key, m)}{R0 + i}"
@@ -294,7 +297,7 @@ for i in range(CAP):
         put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("EEF2F7"), C, "0;-0;", BOX)
     for col, key in (("Q", "PROJ"), ("R", "MOB"), ("S", "AL"), ("T", "MC")):
-        f = f"={SCH}{TOT[key]}{R0 + i}"
+        f = "=" + "+".join(SREF(key, j, i) for j in range(12))
         put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col in "ST" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
