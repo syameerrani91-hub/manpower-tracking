@@ -254,7 +254,8 @@ for m in range(12):
     dv.add(grid)
     for k_ in SEP:   # separator rows stay solid black, even on weekends / holidays
         cf.add(f"{c0}{R0+k_}:{c1}{R0+k_}", FormulaRule(formula=["TRUE"], fill=FL(BLK), stopIfTrue=True))
-    for pats, key in [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
+    cf.add(grid, FormulaRule(formula=[f'OR(UPPER({tl})="MC",LEFT({tl},3)="MC ",LEFT({tl},3)="S/L",LEFT({tl},3)="H/L")'], fill=FL(COL["MC"][0]), font=Font(color="FF" + COL["MC"][1], bold=True), stopIfTrue=True))
+    for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
@@ -264,12 +265,12 @@ for m in range(12):
     for i in range(CAP):
         r = R0 + i; rng = f"{c0}{r}:{c1}{r}"
         P_, M_, A_, MC_, O_, T_ = (HCOL(x, m) for x in KEYS)
-        js[f"{O_}{r}"] = f"={cnt(rng, ['OFFICE*', 'WFH*'])}"
-        js[f"{T_}{r}"] = f"={cnt(rng, ['TRAINING*', 'COURSE*'])}"
-        js[f"{M_}{r}"] = f"={cnt(rng, ['MOB*', 'DEMOB*'])}"
-        js[f"{A_}{r}"] = f"={cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")"
-        js[f"{MC_}{r}"] = f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}"
-        js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-{O_}{r}-{T_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
+        js[f"{O_}{r}"] = f"=IF($B{r}=\"\",0,{cnt(rng, ['OFFICE*', 'WFH*'])})"
+        js[f"{T_}{r}"] = f"=IF($B{r}=\"\",0,{cnt(rng, ['TRAINING*', 'COURSE*'])})"
+        js[f"{M_}{r}"] = f"=IF($B{r}=\"\",0,{cnt(rng, ['MOB*', 'DEMOB*'])})"
+        js[f"{A_}{r}"] = f"=IF($B{r}=\"\",0,{cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\"))"
+        js[f"{MC_}{r}"] = f"=IF($B{r}=\"\",0,{cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])})"
+        js[f"{P_}{r}"] = f"=IF($B{r}=\"\",0,MAX(0,COUNTA({rng})-{M_}{r}-{O_}{r}-{T_}{r}-({cnt(rng, LEAVE + ['HALF*'])})))"
 # year totals (visible) + staff names
 for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "OFFICE", "TRAINING", "A/L", "MC"]):
     c = TOT[key]
@@ -348,7 +349,7 @@ put(ut, "D4", "JAN", F(11, True, "1F2937"), INPUT, C, None, BOX)
 put(ut, "E4", '=D4&" "&Tahun&"  ·  "&DAY(EOMONTH(DATE(Tahun,RptMonth,1),0))&" days"', F(11, True, ORG), al=LT)
 put(ut, "G4", "← pick a month from the drop-down", F(8, False, MUTED, True))
 wb.defined_names["RptMonth"] = DefinedName("RptMonth", attr_text='MATCH(UTILIZATION!$D$4,{"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"},0)')
-dvm = DataValidation(type="list", formula1='"JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"', allow_blank=False); ut.add_data_validation(dvm); dvm.add("D4")
+dvm = DataValidation(type="list", formula1='"JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"', allow_blank=False, showErrorMessage=True, errorTitle="Month", error="Pick a month from the list (JAN-DEC)."); ut.add_data_validation(dvm); dvm.add("D4")
 ut.row_dimensions[4].height = 22
 
 # monthly table: only MONTH + UTILIZATION visible; workings in hidden helper columns T:Z
