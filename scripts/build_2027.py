@@ -135,6 +135,12 @@ for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 1
     st.column_dimensions[k].width = w
 band(st, "SETTINGS", "Yellow cells can be edited: staff, public holidays, projects. Everything else is calculated.", 15)
 put(st, "B4", "Year", F(9, True, MUTED), al=LT); put(st, "C4", YEAR, F(11, True, ORG), al=C, nf="0")
+put(st, "B5", "Drop finished project from list after", F(9, True, MUTED), al=LT)
+put(st, "D5", "days not used", F(9, False, MUTED), al=LT)
+put(st, "C5", 30, F(11, True, "1F2937"), INPUT, C, "0", BOX)
+hdv = DataValidation(type="whole", operator="between", formula1="1", formula2="3650", allow_blank=False, showErrorMessage=True,
+                     errorTitle="Days", error="Type a number of days, e.g. 30."); st.add_data_validation(hdv); hdv.add("C5")
+wb.defined_names["HideDays"] = DefinedName("HideDays", attr_text="SETTINGS!$C$5")
 wb.defined_names["Tahun"] = DefinedName("Tahun", attr_text="SETTINGS!$C$4")
 
 section(st, "A7", "STAFF LIST", 4)
@@ -177,16 +183,7 @@ put(st, f"F{H1+2}", "National = whole Malaysia. Selangor = Selangor state holida
 wb.defined_names["Holidays"] = DefinedName("Holidays", attr_text=f"SETTINGS!$F${H0}:$F${H1}")
 wb.defined_names["HolidayName"] = DefinedName("HolidayName", attr_text=f"SETTINGS!$G${H0}:$G${H1}")
 
-section(st, "J7", "STATUS CODES", 11)
-put(st, "J8", "CODE", F(9, True, "FFFFFF"), FL(NAVY), C); put(st, "K8", "MEANING", F(9, True, "FFFFFF"), FL(NAVY), C)
-put(st, "J9", "Project No (type)", F(9, True, COL["JOB"][1]), FL(COL["JOB"][0]), C, None, BOX)
-put(st, "K9", "Pick from the drop-down (see PROJECT LIST)", al=LT, bd=BOX)
-for i, (k, m, g) in enumerate(CODES):
-    r = 10 + i
-    put(st, f"J{r}", k, F(9, True, COL[g][1]), FL(COL[g][0]), C, None, BOX)
-    put(st, f"K{r}", m, al=LT, bd=BOX)
-CODE_R1 = 9 + len(CODES)
-wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
+st.column_dimensions["J"].hidden = True; st.column_dimensions["K"].hidden = True   # (old status-code table)
 
 # project list: one row per project; the day drop-down = status codes + projects, most recently used first
 # (projects not used yet sit at the top, so a new job is easy to find and old ones sink without closing them)
@@ -202,22 +199,22 @@ for i in range(NPROJ):
     put(st, f"N{r}", None, F(9, False, "1F2937"), INPUT, LT, None, BOX)
     put(st, f"O{r}", None, F(8, False, MUTED, True), FL("F3F4F6"), C, "dd mmm", BOX)
     KV = f"($P${PJ0}:$P${PJ1}+($P${PJ0}:$P${PJ1}=0)*100000+ROW($P${PJ0}:$P${PJ1})/1000)"   # sort key: new first, then latest use
-    st[f"Q{r}"] = f'=IF(TRIM(M{r})="","",1+SUMPRODUCT((TRIM($M${PJ0}:$M${PJ1})<>"")*({KV}>(P{r}+(P{r}=0)*100000+ROW()/1000))))'
+    OV = f"$O${PJ0}:$O${PJ1}"
+    ACT = f'(TRIM($M${PJ0}:$M${PJ1})<>"")*(ISTEXT({OV})+ISNUMBER({OV})*({OV}>=TODAY()-HideDays))'   # in the drop-down?
+    st[f"Q{r}"] = f'=IF(TRIM(M{r})="","",IF(IF(ISNUMBER(O{r}),O{r}<TODAY()-HideDays,FALSE),"",1+SUMPRODUCT({ACT}*({KV}>(P{r}+(P{r}=0)*100000+ROW()/1000)))))'
 pdup = DataValidation(type="custom", formula1=f"COUNTIF($M${PJ0}:$M${PJ1},M{PJ0})=1", allow_blank=True, showErrorMessage=True,
                       errorTitle="Duplicate", error="This project no is already in the list.")
 st.add_data_validation(pdup); pdup.add(f"M{PJ0}:M{PJ1}")
-for i in range(len(CODES)): st[f"R{9 + i}"] = f"=J{10 + i}"
+for i, (k_, _, _) in enumerate(CODES): st[f"R{9 + i}"] = k_
 for k in range(NPROJ):
     st[f"R{9 + len(CODES) + k}"] = f'=IFERROR(INDEX($M${PJ0}:$M${PJ1},MATCH({k + 1},$Q${PJ0}:$Q${PJ1},0)),"")'
 PL1 = 9 + len(CODES) + NPROJ - 1
 st.column_dimensions["P"].hidden = True; st.column_dimensions["Q"].hidden = True; st.column_dimensions["R"].hidden = True
 wb.defined_names["PickList"] = DefinedName("PickList", attr_text=f"OFFSET(SETTINGS!$R$9,0,0,SUMPRODUCT(--(LEN(SETTINGS!$R$9:$R${PL1})>0)),1)")
-put(st, f"M{PJ1 + 1}", "Type each project once. Drop-down order: new (not used yet) first, then most recently used. Old projects sink by themselves.", F(8, False, MUTED, True))
+put(st, f"M{PJ1 + 1}", "Type each project once. Drop-down: new projects first, then most recently used. A project not used for the days in C5 (and nothing planned ahead) drops out by itself, greyed here; old entries still count.", F(8, False, MUTED, True))
+put(st, f"M{PJ1 + 3}", "Need a dropped project again? Just type it in the schedule (Yes on the warning) and it comes back.", F(8, False, MUTED, True))
+st.conditional_formatting.add(f"M{PJ0}:O{PJ1}", FormulaRule(formula=[f"AND(ISNUMBER($O{PJ0}),$O{PJ0}<TODAY()-HideDays)"], fill=FL("E5E7EB"), font=Font(color="FF9CA3AF", italic=True, strike=True)))
 put(st, f"M{PJ1 + 2}", "MOB / DEMOB for a project: type e.g. MOB AM-P-27-001 (counts as MOB/DEMOB and as that project).", F(8, False, MUTED, True))
-r = CODE_R1 + 2
-for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − A/L − MC).", "Office & Training are counted but not in utilization.", "HALF A/L also works (counts 0.5 day leave).",
-          "Days in month = all calendar days (weekends included)."]:
-    put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
 # ================================================================== SCHEDULE 2027  (Jan..Dec side by side)
 js.sheet_view.zoomScale = 90
@@ -282,8 +279,8 @@ def status_cf(cfo, rng, tl, c0):
     for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
         rules.append(("OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")", key))
     rules.append((f'{tl}<>""', "JOB"))
-    for cond, key in rules:   # weekend / PH version first: same colour family, darker, so off-days still show
-        cfo.add(rng, FormulaRule(formula=[f"AND({off},{cond})"], fill=FL(DK(COL[key][0])), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
+    for cond, key in rules:   # weekend / PH first: cell stays grey like the rest of the off-day, status shows as coloured text
+        cfo.add(rng, FormulaRule(formula=[f"AND({off},{cond})"], fill=FL(OFFDAY), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
         cfo.add(rng, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cfo.add(rng, FormulaRule(formula=[off], fill=FL(OFFDAY), stopIfTrue=True))
 for m in range(12):
