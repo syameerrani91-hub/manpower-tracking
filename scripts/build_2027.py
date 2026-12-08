@@ -72,7 +72,7 @@ SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "
 DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 # ------------------------------------------------------------------ style
-AR = "Arial"
+AR = "Segoe UI"   # clean modern UI font (Windows Excel); falls back gracefully elsewhere
 ORG, BLK, DARK = "E35205", "333333", "424242"   # Applus theme: black / orange / white
 NAVY, SLATE, INK, MUTED, LINE, BG = BLK, DARK, "1F2937", "6B7280", "8C8C8C", "FFFFFF"
 ACCENT = BLK
@@ -107,10 +107,10 @@ def band(ws, title, sub, last_col):
     """Navy title band on rows 1-2."""
     for c in range(1, last_col + 1):
         ws.cell(1, c).fill = FL(NAVY); ws.cell(2, c).fill = FL(NAVY)
-    put(ws, "A1", title, F(16, True, "FFFFFF"), FL(NAVY), Alignment(horizontal="left", vertical="bottom", indent=1))
-    put(ws, "A2", sub, F(9, False, ORG_LT), FL(NAVY), Alignment(horizontal="left", vertical="top", indent=1))
+    put(ws, "A1", title, F(18, True, "FFFFFF"), FL(NAVY), Alignment(horizontal="left", vertical="bottom", indent=1))
+    put(ws, "A2", sub, F(10, False, ORG_LT), FL(NAVY), Alignment(horizontal="left", vertical="top", indent=1))
     for c in range(1, last_col + 1): ws.cell(2, c).border = Border(bottom=Side(style="thick", color=ORG))
-    ws.row_dimensions[1].height = 28; ws.row_dimensions[2].height = 18
+    ws.row_dimensions[1].height = 34; ws.row_dimensions[2].height = 20
 def jump(ws, ref, text, loc, bg=SLATE, fg="FFFFFF"):
     c = put(ws, ref, text, F(9, True, fg), FL(bg), C)
     c.hyperlink = Hyperlink(ref=ref, location=loc, display=text)
@@ -118,7 +118,7 @@ def section(ws, ref, text, span_to):
     put(ws, ref, text, F(10, True, ORG), al=Alignment(vertical="bottom"))
     r = ws[ref].row
     for c in range(ws[ref].column, span_to + 1):
-        ws.cell(r, c).border = Border(bottom=Side(style="medium", color=BLK))
+        ws.cell(r, c).border = Border(bottom=Side(style="thin", color=ORG))
 
 wb = openpyxl.Workbook()
 js = wb.active; js.title = "SCHEDULE 2027"
@@ -127,18 +127,18 @@ ut = wb.create_sheet("UTILIZATION")
 sm = wb.create_sheet("SUMMARY")
 st = wb.create_sheet("SETTINGS")
 fj = wb.create_sheet("FREELANCE 2027")
-for ws in (js, ut, sm, st): ws.sheet_view.showGridLines = False
+for ws in (js, ut, sm, st, fj): ws.sheet_view.showGridLines = False
 
 # ================================================================== SETTINGS
 st.sheet_properties.tabColor = BLK
 for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 13, "I": 3, "J": 18, "K": 32}.items():
     st.column_dimensions[k].width = w
 band(st, "SETTINGS", "Yellow cells can be edited. Names typed here appear in every month of the schedule.", 11)
-put(st, "A4", "Year", F(9, True, MUTED), al=LT); put(st, "B4", YEAR, F(11, True, ORG), al=LT, nf="0")
-put(st, "A5", "Utilization target", F(9, True, MUTED), al=LT)
-put(st, "B5", 0.8, F(11, True, "1F2937"), INPUT, LT, "0%", BOX)
-wb.defined_names["Tahun"] = DefinedName("Tahun", attr_text="SETTINGS!$B$4")
-wb.defined_names["Target"] = DefinedName("Target", attr_text="SETTINGS!$B$5")
+put(st, "B4", "Year", F(9, True, MUTED), al=LT); put(st, "C4", YEAR, F(11, True, ORG), al=C, nf="0")
+put(st, "B5", "Utilization target", F(9, True, MUTED), al=LT)
+put(st, "C5", 0.8, F(11, True, "1F2937"), INPUT, C, "0%", BOX)
+wb.defined_names["Tahun"] = DefinedName("Tahun", attr_text="SETTINGS!$C$4")
+wb.defined_names["Target"] = DefinedName("Target", attr_text="SETTINGS!$C$5")
 
 section(st, "A7", "STAFF LIST", 4)
 for i, h in enumerate(["NO", "STAFF NAME", "UNIT", "TYPE"]):
@@ -148,7 +148,8 @@ for i in range(CAP):
     r = S0 + i
     put(st, f"A{r}", f'=IF(B{r}="","",COUNTA($B${S0}:B{r}))', F(9, False, MUTED), al=C, bd=BOX)
     for c in "BCD": put(st, f"{c}{r}", None, F(9, False, "1F2937"), INPUT, LT if c == "B" else C, None, BOX)
-    if i in SEP: st.row_dimensions[r].height = 8
+    if i in SEP:   # group separator: dark, no typing (it is the black line in the schedule)
+        for c in "ABCD": st[f"{c}{r}"].fill = FL(BLK)
     if i < len(STAFF) and STAFF[i]:
         n_, u_, t_ = STAFF[i]
         st[f"B{r}"].value = n_ or None; st[f"C{r}"].value = u_; st[f"D{r}"].value = t_
@@ -157,6 +158,10 @@ put(st, f"B{S1+1}", "New staff: type the name in an empty row of the right group
 put(st, f"B{S1+2}", "Name colours: green = office, orange = site, purple = HSE. All staff count in utilization.", F(8, False, MUTED, True))
 dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv); dv.add(f"C{S0}:C{S1}")
 dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv); dv.add(f"D{S0}:D{S1}")
+sepdv = DataValidation(type="textLength", operator="equal", formula1="0", allow_blank=True, showErrorMessage=True,
+                       errorTitle="Separator row", error="This dark row separates the staff groups. Type the name in an empty row of the right group.")
+st.add_data_validation(sepdv)
+for k_ in SEP: sepdv.add(f"B{S0 + k_}:D{S0 + k_}")
 
 section(st, "F7", "PUBLIC HOLIDAYS " + str(YEAR), 8)
 for i, h in enumerate(["DATE", "HOLIDAY", "NOTE"]):
@@ -217,8 +222,6 @@ for c in range(HLP0, HLP0 + 12 * len(KEYS)): js.column_dimensions[L(c)].hidden =
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick a code from the drop-down or type the project no. Grey = weekend / public holiday (holiday name shown under the date, list in SETTINGS).", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
-js["A1"].font = F(18, True, "FFFFFF"); js["A2"].font = F(10, False, ORG_LT)
-js.row_dimensions[1].height = 32; js.row_dimensions[2].height = 18
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(js, f"{L(3 + m)}3", SHORT[m], f"'SCHEDULE 2027'!{L(MSTART[m])}6")
@@ -298,7 +301,9 @@ for i in range(CAP):
     put(js, f"{TOT['WORK']}{r}", "=" + "+".join(f"{HCOL(k_, m)}{r}" for m in range(12) for k_ in ("PROJ", "MOB")), F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
     for key, colr, nf in (("OFF", COL["OFF"][1], "0;-0;"), ("TRN", COL["TRN"][1], "0;-0;"), ("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
         put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, False, colr), zebra, C, nf, BOX)
-js.page_setup.orientation = "landscape"
+js.page_setup.orientation = "landscape"; js.page_setup.paperSize = js.PAPERSIZE_A4
+js.print_title_cols = "A:B"; js.print_title_rows = "6:8"
+js.page_setup.fitToWidth = 0; js.page_setup.fitToHeight = 1; js.sheet_properties.pageSetUpPr.fitToPage = True
 SCH = "'SCHEDULE 2027'!"
 def SREF(key, m, i): return f"{SCH}{HCOL(key, m)}{R0 + i}"
 def MLINK(m): return f"{SCH}{L(MSTART[m])}6"
@@ -321,8 +326,6 @@ fj.column_dimensions[TOT["WORK"]].width = 20
 band(fj, f"FREELANCE SCHEDULE {YEAR}", "Same codes as SCHEDULE 2027. New freelancer: type the name in an empty row at the bottom. Grey = weekend / public holiday.", LASTC)
 for r in (3, 4, 5):
     for c in range(1, LASTC + 1): fj.cell(r, c).fill = FL(BG)
-fj["A1"].font = F(18, True, "FFFFFF"); fj["A2"].font = F(10, False, ORG_LT)
-fj.row_dimensions[1].height = 32; fj.row_dimensions[2].height = 18
 put(fj, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
     jump(fj, f"{L(3 + m)}3", SHORT[m], f"{FSH}{L(MSTART[m])}6")
@@ -388,7 +391,8 @@ for i in range(FCAP):
     for key, fm, colr, nf, bold in (("WORK", work, COL["JOB"][1], "0;-0;", True), ("OFF", off, COL["OFF"][1], "0;-0;", False), ("TRN", trn, COL["TRN"][1], "0;-0;", False),
                                     ("AL", al, COL["LEAVE"][1], "General;-General;", False), ("MC", mc, COL["MC"][1], "0;-0;", False)):
         put(fj, f"{TOT[key]}{r}", f'={fm}', F(9, bold, colr), zebra, C, nf, BOX)
-fj.page_setup.orientation = "landscape"
+fj.page_setup.orientation = "landscape"; fj.page_setup.paperSize = fj.PAPERSIZE_A4
+fj.print_title_cols = "A:B"; fj.print_title_rows = "6:8"
 
 # ================================================================== SUMMARY (per staff, per month)
 sm.sheet_properties.tabColor = BLK
@@ -541,6 +545,8 @@ bar.x_axis.delete = False; bar.y_axis.delete = False
 bar.height = 8.2; bar.width = 12.8
 ut.add_chart(bar, f"E{M0-1}")
 ut.freeze_panes = "A5"
+for r in range(P0 + 1, P0 + 1 + CAP):   # even rows in the staff table (rows are shared with the cards / monthly table)
+    if (ut.row_dimensions[r].height or 0) < 20: ut.row_dimensions[r].height = 20
 for ws_ in (ut, sm, st):
     ws_.page_setup.orientation = "landscape"; ws_.page_setup.fitToWidth = 1; ws_.page_setup.fitToHeight = 0
     ws_.sheet_properties.pageSetUpPr.fitToPage = True
@@ -712,10 +718,12 @@ for i in range(CAP):
     put(db, f"L{r}", f'={blank}IF(K{r}=0,0,F{r}/K{r}))', F(10, True), zebra, C, "0%", BOX)
     put(db, f"M{r}", None, fl=zebra, bd=BOX); db.merge_cells(f"L{r}:M{r}")
 PE_ = PR + 1 + CAP
+from openpyxl.worksheet.pagebreak import Break
+db.row_breaks.append(Break(id=PR - 1))   # print: page 1 = KPIs + charts, page 2 = by personnel
 db.conditional_formatting.add(f"L{PR + 2}:L{PE_}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="F59E5B", showValue=True))
 put(db, f"B{PE_ + 1}", "Utilization = work days ÷ available days (days in year − A/L − MC). Name colours: green = office, orange = site, purple = HSE.", F(7, False, MUTED, True))
 db.freeze_panes = "A5"
-db.page_setup.orientation = "landscape"; db.page_setup.fitToWidth = 1; db.page_setup.fitToHeight = 0
+db.page_setup.orientation = "landscape"; db.page_setup.fitToWidth = 1; db.page_setup.fitToHeight = 2
 db.sheet_properties.pageSetUpPr.fitToPage = True
 
 wb.active = 0
