@@ -24,6 +24,7 @@ STAFF = [
     ("MOHAMAD NIZAM", "INSPECTION", "OFFICE"), ("MUHAMMAD EIZAZ FAHMY", "INSPECTION", "OFFICE"),
     ("SHAHRIN", "INSPECTION", "OFFICE"), ("RATHINES", "INSPECTION", "OFFICE"),
     ("HUDES", "INSPECTION", "OFFICE"), ("IZZUDIN", "INSPECTION", "OFFICE"),
+    None,  # gap row
     # site based
     ("RADZI", "INSPECTION", "SITE"), ("BAIJURI BIN BAGAT", "INSPECTION", "SITE"),
     ("PATVINDERJIT", "INSPECTION", "SITE"), ("AMIR RUSYDI", "INSPECTION", "SITE"), ("AIMAN ALIAS", "INSPECTION", "SITE"),
@@ -32,10 +33,12 @@ STAFF = [
     ("MOHAMMAD ASRASH NAZMI BIN SAZLI", "INSPECTION", "SITE"), ("MUHAMMAD BIN MOHD SHAH HILLMY", "INSPECTION", "SITE"),
     ("MOHD AZUAN BIN ABD AZIZ", "INSPECTION", "SITE"), ("MOHD AZHAR BIN MOHAMAD", "INSPECTION", "SITE"),
     ("AFIF FAKHRI BIN JAFFRI", "INSPECTION", "SITE"), ("MUHAMMAD SYABIL BIN SHUHAIMI", "INSPECTION", "SITE"),
+    None,  # gap row
     # HSE
     ("JAWIN BAJING", "HSE", "OFFICE"), ("NURUL SYUHADA BINTI OMAR", "HSE", "OFFICE"),
 ]
-CAP = 30
+CAP = 32
+SEP = {i for i, x in enumerate(STAFF) if x is None}   # blank separator rows between groups
 
 HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasan Am 2027, Bahagian Kabinet JPM) - national + Selangor
     ("2027-01-01", "New Year's Day", "Selangor"), ("2027-01-22", "Thaipusam", "Selangor"),
@@ -127,9 +130,10 @@ for i, h in enumerate(["NO", "STAFF NAME", "UNIT", "TYPE"]):
 S0 = 9
 for i in range(CAP):
     r = S0 + i
-    put(st, f"A{r}", f'=IF(B{r}="","",{i+1})', F(9, False, MUTED), al=C, bd=BOX)
+    put(st, f"A{r}", f'=IF(B{r}="","",COUNTA($B${S0}:B{r}))', F(9, False, MUTED), al=C, bd=BOX)
     for c in "BCD": put(st, f"{c}{r}", None, F(9, False, "1F2937"), INPUT, LT if c == "B" else C, None, BOX)
-    if i < len(STAFF): st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
+    if i in SEP: st.row_dimensions[r].height = 8
+    if i < len(STAFF) and STAFF[i]: st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
 S1 = S0 + CAP - 1
 put(st, f"B{S1+1}", "New staff: type in an empty row. Staff who leave: delete the name.", F(8, False, MUTED, True))
 put(st, f"B{S1+2}", "TYPE = OFFICE: name highlighted in SUMMARY. All staff count in utilization.", F(8, False, MUTED, True))
@@ -257,7 +261,10 @@ put(js, f"{TOT['WORK']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); js.merge
 js.row_dimensions[5].height = 11
 for i in range(CAP):
     r = R0 + i; s = S0 + i
-    js.row_dimensions[r].height = 30
+    js.row_dimensions[r].height = 10 if i in SEP else 30
+    if i in SEP:
+        for c in range(1, LASTC + 1):
+            if js.cell(r, c).fill.fgColor.rgb in (None, "00000000"): js.cell(r, c).fill = FL("EDEBE9")
     zebra = FL("FAFAF9") if i % 2 else None
     put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
@@ -290,6 +297,7 @@ for j in range(12):
 RR0 = 6
 for i in range(CAP):
     r = RR0 + i; s = S0 + i
+    if i in SEP: sm.row_dimensions[r].height = 8
     zebra = FL("FAFAF9") if i % 2 else None
     put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), zebra, NAME_AL, None, BOX)
@@ -386,6 +394,7 @@ for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "A/L +\nMC", "AVAILAB
 ut.row_dimensions[P0].height = 30
 for i in range(CAP):
     r = P0 + 1 + i; s = S0 + i
+    if i in SEP: ut.row_dimensions[r].height = 8
     zebra = FL("FAFAF9") if i % 2 else None
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
