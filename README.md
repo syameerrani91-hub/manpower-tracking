@@ -30,5 +30,5 @@ Contains staff names - keep the repository private.
   - **SCHEDULE 2027** - 12 months stacked (one block per month), JAN..DEC jump buttons. Drop-down codes, auto colours, weekend and public-holiday columns shaded.
   - **UTILIZATION** - overall utilization of all staff (site + office): YTD KPI cards, monthly table vs target, combo chart, utilization per staff.
   - **SUMMARY** - work days per staff per month (like the 2026 utilisation summary).
-  - **SETTINGS** - staff names (Inspection + HSE, no SMD), public holidays 2027, utilization target, codes.
+  - **SETTINGS** - staff names (Inspection + HSE, no SMD), public holidays 2027 (national + Selangor), utilization target, codes.
 - `scripts/build_2027.py` - rebuild: `python3 scripts/build_2027.py "2027 - Manpower Tracking.xlsx"`
