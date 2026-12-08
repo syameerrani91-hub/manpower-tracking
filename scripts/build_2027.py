@@ -249,7 +249,7 @@ for m in range(12):
         rng = f"{D0}{r}:{D1}{r}"
         K_, S_, O_, C_ = (SUMC[x] for x in ["WORK", "SITE", "OFFICE", "LEAVE"])
         put(js, f"{O_}{r}", f"={cnt(rng, ['OFFICE*', 'WFH*', 'TRAINING*'])}", F(9), zebra, C, "0;-0;", BOX)
-        put(js, f"{C_}{r}", f"={cnt(rng, LEAVE)}+0.5*COUNTIF({rng},\"HALF*\")", F(9, False, COL["LEAVE"][1]), zebra, C, "0.#;-0.#;", BOX)
+        put(js, f"{C_}{r}", f"={cnt(rng, LEAVE)}+0.5*COUNTIF({rng},\"HALF*\")", F(9, False, COL["LEAVE"][1]), zebra, C, "General;-General;", BOX)
         put(js, f"{S_}{r}", f"=MAX(0,COUNTA({rng})-{O_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))", F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
         put(js, f"{K_}{r}", f"={S_}{r}+{O_}{r}", F(9, True), zebra, C, "0;-0;", BOX)
     # entries coloured by code (overrides the weekend / holiday column fill)
@@ -300,7 +300,7 @@ for i in range(CAP):
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("EEF2F7"), C, "0;-0;", BOX)
     for col, key in (("Q", "SITE"), ("R", "OFFICE"), ("S", "LEAVE")):
         f = "=" + "+".join(f"{SCH}{SUMC[key]}{BLOCK[j][1] + i}" for j in range(12))
-        put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col == "S" else INK), zebra, C, "0.#;-0.#;" if col == "S" else "0;-0;", BOX)
+        put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col == "S" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
 for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S"]:
@@ -342,8 +342,8 @@ for j in range(12):
     c.hyperlink = Hyperlink(ref=f"B{r}", location=f"{SCH}A{brow(j)}")
     put(ut, f"C{r}", f"=NETWORKDAYS(DATE(Tahun,{j+1},1),EOMONTH(DATE(Tahun,{j+1},1),0),Holidays)", F(9), zebra, C, "0", BOX)
     put(ut, f"D{r}", f'=COUNTIF({NAME_RNG},"?*")', F(9), zebra, C, "0", BOX)
-    put(ut, f"H{r}", f'=SUM({blk("LEAVE")})', F(9, False, COL["LEAVE"][1]), zebra, C, "#,##0.#;-#,##0.#;-", BOX)
-    put(ut, f"E{r}", f"=MAX(0,C{r}*D{r}-H{r})", F(9), zebra, C, "#,##0.#", BOX)
+    put(ut, f"H{r}", f'=SUM({blk("LEAVE")})', F(9, False, COL["LEAVE"][1]), zebra, C, 'General;-General;"-"', BOX)
+    put(ut, f"E{r}", f"=MAX(0,C{r}*D{r}-H{r})", F(9), zebra, C, "General", BOX)
     put(ut, f"F{r}", f'=SUM({blk("SITE")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
     put(ut, f"G{r}", f'=SUM({blk("OFFICE")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
     put(ut, f"I{r}", f"=IF(E{r}=0,0,(F{r}+G{r})/E{r})", F(10, True), zebra, C, "0%", BOX)
@@ -352,7 +352,7 @@ MT = M0 + 13
 put(ut, f"B{MT}", "YEAR", F(9, True, "FFFFFF"), FL(NAVY), C)
 put(ut, f"C{MT}", f"=SUM(C{M0+1}:C{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
 put(ut, f"D{MT}", f"=D{M0+12}", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
-for c in "EFGH": put(ut, f"{c}{MT}", f"=SUM({c}{M0+1}:{c}{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, "#,##0.#;-#,##0.#;-")
+for c in "EFGH": put(ut, f"{c}{MT}", f"=SUM({c}{M0+1}:{c}{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, 'General;-General;"-"')
 put(ut, f"I{MT}", f"=IF(E{MT}=0,0,(F{MT}+G{MT})/E{MT})", F(10, True, "FFFFFF"), FL(NAVY), C, "0%")
 put(ut, f"J{MT}", None, fl=FL(NAVY))
 ucf = ut.conditional_formatting
@@ -365,7 +365,7 @@ yrng = lambda c: f"SUMPRODUCT(({c}{M0+1}:{c}{M0+12})*(ROW({c}{M0+1}:{c}{M0+12})-
 kpis = [("YTD UTILIZATION", f"=IF({yrng('E')}=0,0,({yrng('F')}+{yrng('G')})/{yrng('E')})", "0%"),
         ("WORK MAN-DAYS (YTD)", f"={yrng('F')}+{yrng('G')}", "#,##0"),
         ("TOTAL STAFF", f"=D{M0+1}", "0"),
-        ("LEAVE DAYS (YTD)", f"={yrng('H')}", "#,##0.#")]
+        ("LEAVE DAYS (YTD)", f"={yrng('H')}", "General")]
 for i, (lab, fm, nf) in enumerate(kpis):
     a, b = L(2 + i * 2), L(3 + i * 2)
     for rr in (6, 7, 8):
@@ -394,8 +394,8 @@ for i in range(CAP):
     site = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['WORK']}{BLOCK[j][1] + i}" for j in range(12))
     leave = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['LEAVE']}{BLOCK[j][1] + i}" for j in range(12))
     put(ut, f"O{r}", f'=IF(M{r}="","",{site})', F(9, True, COL["JOB"][1]), zebra, C, "0", BOX)
-    put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "0.#;-0.#;0", BOX)
-    put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,SUMPRODUCT(($C${M0+1}:$C${M0+12})*(ROW($C${M0+1}:$C${M0+12})-{M0}<=RptMonth))-P{r}))', F(9), zebra, C, "0.#", BOX)
+    put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "General", BOX)
+    put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,SUMPRODUCT(($C${M0+1}:$C${M0+12})*(ROW($C${M0+1}:$C${M0+12})-{M0}<=RptMonth))-P{r}))', F(9), zebra, C, "General", BOX)
     put(ut, f"R{r}", f'=IF(M{r}="","",IF(Q{r}=0,0,O{r}/Q{r}))', F(9, True), zebra, C, "0%", BOX)
 PE = P0 + CAP
 ucf.add(f"R{P0+1}:R{PE}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
