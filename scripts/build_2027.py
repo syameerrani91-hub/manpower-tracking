@@ -83,6 +83,7 @@ COL = {  # (fill, text)
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
     "MC": ("F8C4C4", "991B1B"), "OFF": ("EFE3C8", "6B4F1D"), "TRN": ("E9D8F2", "6B2E8A")}
 
+def DK(h, f=0.80): return "".join(f"{int(int(h[i:i+2], 16) * f):02X}" for i in (0, 2, 4))
 def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, color=c, italic=i, underline=None)
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
 sd = Side(style="thin", color=LINE)
@@ -130,7 +131,7 @@ for ws in (js, sm, st, fj): ws.sheet_view.showGridLines = False
 
 # ================================================================== SETTINGS
 st.sheet_properties.tabColor = BLK
-for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 13, "I": 3, "J": 18, "K": 32}.items():
+for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 13, "I": 3, "J": 18, "K": 38}.items():
     st.column_dimensions[k].width = w
 band(st, "SETTINGS", "Yellow cells can be edited: staff, public holidays, projects. Everything else is calculated.", 15)
 put(st, "B4", "Year", F(9, True, MUTED), al=LT); put(st, "C4", YEAR, F(11, True, ORG), al=C, nf="0")
@@ -179,7 +180,7 @@ wb.defined_names["HolidayName"] = DefinedName("HolidayName", attr_text=f"SETTING
 section(st, "J7", "STATUS CODES", 11)
 put(st, "J8", "CODE", F(9, True, "FFFFFF"), FL(NAVY), C); put(st, "K8", "MEANING", F(9, True, "FFFFFF"), FL(NAVY), C)
 put(st, "J9", "Project No (type)", F(9, True, COL["JOB"][1]), FL(COL["JOB"][0]), C, None, BOX)
-put(st, "K9", "Pick from the drop-down (add it to PROJECT LIST first)", al=LT, bd=BOX)
+put(st, "K9", "Pick from the drop-down (see PROJECT LIST)", al=LT, bd=BOX)
 for i, (k, m, g) in enumerate(CODES):
     r = 10 + i
     put(st, f"J{r}", k, F(9, True, COL[g][1]), FL(COL[g][0]), C, None, BOX)
@@ -187,20 +188,21 @@ for i, (k, m, g) in enumerate(CODES):
 CODE_R1 = 9 + len(CODES)
 wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
 
-# project list: one row per project; the day drop-down = status codes + every project not marked CLOSED
+# project list: one row per project; the day drop-down = status codes + projects, most recently used first
+# (projects not used yet sit at the top, so a new job is easy to find and old ones sink without closing them)
 NPROJ = 60
 PJ0, PJ1 = 9, 9 + NPROJ - 1
 for k, w in {"L": 3, "M": 16, "N": 38, "O": 11}.items(): st.column_dimensions[k].width = w
 section(st, "M7", "PROJECT LIST", 15)
-for c, h in zip("MNO", ["PROJECT NO", "PROJECT / CLIENT", "STATUS"]): put(st, f"{c}8", h, F(9, True, "FFFFFF"), FL(NAVY), C)
-st["Q8"] = "RANK"; st["R8"] = "PICK LIST"
+for c, h in zip("MNO", ["PROJECT NO", "PROJECT / CLIENT", "LAST USED"]): put(st, f"{c}8", h, F(9, True, "FFFFFF"), FL(NAVY), C)
+st["P8"] = "KEY"; st["Q8"] = "RANK"; st["R8"] = "PICK LIST"
 for i in range(NPROJ):
     r = PJ0 + i
     put(st, f"M{r}", None, F(9, True, "1F2937"), INPUT, C, None, BOX)
     put(st, f"N{r}", None, F(9, False, "1F2937"), INPUT, LT, None, BOX)
-    put(st, f"O{r}", None, F(8, False, MUTED), INPUT, C, None, BOX)
-    st[f"Q{r}"] = f'=IF(AND(TRIM(M{r})<>"",UPPER(O{r})<>"CLOSED"),MAX(Q${PJ0 - 1}:Q{r - 1})+1,"")'
-psd = DataValidation(type="list", formula1='"ACTIVE,CLOSED"', allow_blank=True); st.add_data_validation(psd); psd.add(f"O{PJ0}:O{PJ1}")
+    put(st, f"O{r}", None, F(8, False, MUTED, True), FL("F3F4F6"), C, "dd mmm", BOX)
+    KV = f"($P${PJ0}:$P${PJ1}+($P${PJ0}:$P${PJ1}=0)*100000+ROW($P${PJ0}:$P${PJ1})/1000)"   # sort key: new first, then latest use
+    st[f"Q{r}"] = f'=IF(TRIM(M{r})="","",1+SUMPRODUCT((TRIM($M${PJ0}:$M${PJ1})<>"")*({KV}>(P{r}+(P{r}=0)*100000+ROW()/1000))))'
 pdup = DataValidation(type="custom", formula1=f"COUNTIF($M${PJ0}:$M${PJ1},M{PJ0})=1", allow_blank=True, showErrorMessage=True,
                       errorTitle="Duplicate", error="This project no is already in the list.")
 st.add_data_validation(pdup); pdup.add(f"M{PJ0}:M{PJ1}")
@@ -208,9 +210,9 @@ for i in range(len(CODES)): st[f"R{9 + i}"] = f"=J{10 + i}"
 for k in range(NPROJ):
     st[f"R{9 + len(CODES) + k}"] = f'=IFERROR(INDEX($M${PJ0}:$M${PJ1},MATCH({k + 1},$Q${PJ0}:$Q${PJ1},0)),"")'
 PL1 = 9 + len(CODES) + NPROJ - 1
-st.column_dimensions["Q"].hidden = True; st.column_dimensions["R"].hidden = True
+st.column_dimensions["P"].hidden = True; st.column_dimensions["Q"].hidden = True; st.column_dimensions["R"].hidden = True
 wb.defined_names["PickList"] = DefinedName("PickList", attr_text=f"OFFSET(SETTINGS!$R$9,0,0,SUMPRODUCT(--(LEN(SETTINGS!$R$9:$R${PL1})>0)),1)")
-put(st, f"M{PJ1 + 1}", "Type each project once. Blank status = active. CLOSED projects leave the drop-down (old entries still count).", F(8, False, MUTED, True))
+put(st, f"M{PJ1 + 1}", "Type each project once. Drop-down order: new (not used yet) first, then most recently used. Old projects sink by themselves.", F(8, False, MUTED, True))
 put(st, f"M{PJ1 + 2}", "MOB / DEMOB for a project: type e.g. MOB AM-P-27-001 (counts as MOB/DEMOB and as that project).", F(8, False, MUTED, True))
 r = CODE_R1 + 2
 for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − A/L − MC).", "Office & Training are counted but not in utilization.", "HALF A/L also works (counts 0.5 day leave).",
@@ -233,6 +235,13 @@ TOT = {k: L(TOT0 + i) for i, k in enumerate(TKEYS)}
 HLP0 = TOT0 + len(TKEYS) + 1             # hidden per-month helper columns
 def HCOL(key, m): return L(HLP0 + m * len(KEYS) + KEYS.index(key))
 LASTC = TOT0 + len(TKEYS) - 1
+# project list helpers (need the schedule layout): last schedule column a project was used in -> LAST USED date + sort key
+SGRID = f"'SCHEDULE 2027'!${L(MSTART[0])}${R0}:${L(MEND[11])}${R1}"
+for i in range(NPROJ):
+    r = PJ0 + i
+    lc = f'SUMPRODUCT(MAX(COLUMN({SGRID})*(({SGRID}=M{r})+({SGRID}="MOB "&M{r})+({SGRID}="DEMOB "&M{r}))))'
+    st[f"P{r}"] = f'=IF(TRIM(M{r})="",0,{lc})'   # last schedule column used (0 = not used yet)
+    st[f"O{r}"] = f'=IF(TRIM(M{r})="","",IF(P{r}=0,"new",INDEX(\'SCHEDULE 2027\'!$7:$7,1,P{r})))'
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 34
 for m in range(12):
@@ -267,6 +276,16 @@ js.add_data_validation(dv)
 def cnt(rng, pats): return "+".join(f'COUNTIF({rng},"{p}")' for p in pats)
 LEAVE = ["A/L*", "C/L*", "U/L*", "P/L*", "M/L*", "B/L*", "S/L*", "MC", "MC *", "H/L*"]
 cf = js.conditional_formatting
+def status_cf(cfo, rng, tl, c0):
+    off = f"OR(WEEKDAY({c0}$7,2)>5,COUNTIF(Holidays,{c0}$7)>0)"
+    rules = [(f'OR(UPPER({tl})="MC",LEFT({tl},3)="MC ",LEFT({tl},3)="S/L",LEFT({tl},3)="H/L")', "MC")]
+    for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
+        rules.append(("OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")", key))
+    rules.append((f'{tl}<>""', "JOB"))
+    for cond, key in rules:   # weekend / PH version first: same colour family, darker, so off-days still show
+        cfo.add(rng, FormulaRule(formula=[f"AND({off},{cond})"], fill=FL(DK(COL[key][0])), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
+        cfo.add(rng, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
+    cfo.add(rng, FormulaRule(formula=[off], fill=FL(OFFDAY), stopIfTrue=True))
 for m in range(12):
     k = m + 1; c0, c1 = L(MSTART[m]), L(MEND[m])
     put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(ORG), C)
@@ -287,12 +306,7 @@ for m in range(12):
     dv.add(grid)
     for k_ in SEP:   # separator rows stay solid black, even on weekends / holidays
         cf.add(f"{c0}{R0+k_}:{c1}{R0+k_}", FormulaRule(formula=["TRUE"], fill=FL(BLK), stopIfTrue=True))
-    cf.add(grid, FormulaRule(formula=[f'OR(UPPER({tl})="MC",LEFT({tl},3)="MC ",LEFT({tl},3)="S/L",LEFT({tl},3)="H/L")'], fill=FL(COL["MC"][0]), font=Font(color="FF" + COL["MC"][1], bold=True), stopIfTrue=True))
-    for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
-        cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
-        cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
-    cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
-    cf.add(grid, FormulaRule(formula=[f"OR(WEEKDAY({c0}$7,2)>5,COUNTIF(Holidays,{c0}$7)>0)"], fill=FL(OFFDAY), stopIfTrue=True))
+    status_cf(cf, grid, tl, c0)
     cf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL(ORG), font=Font(color="FFFFFFFF", bold=True)))
     # hidden per-month counts
     for i in range(CAP):
@@ -388,12 +402,7 @@ for m in range(12):
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     tl = f"{c0}{FR0}"
     fdv.add(blk)
-    fcf.add(blk, FormulaRule(formula=[f'OR(UPPER({tl})="MC",LEFT({tl},3)="MC ",LEFT({tl},3)="S/L",LEFT({tl},3)="H/L")'], fill=FL(COL["MC"][0]), font=Font(color="FF" + COL["MC"][1], bold=True), stopIfTrue=True))
-    for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
-        cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
-        fcf.add(blk, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
-    fcf.add(blk, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
-    fcf.add(blk, FormulaRule(formula=[f"OR(WEEKDAY({c0}$7,2)>5,COUNTIF(Holidays,{c0}$7)>0)"], fill=FL(OFFDAY), stopIfTrue=True))
+    status_cf(fcf, blk, tl, c0)
     fcf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL(ORG), font=Font(color="FFFFFFFF", bold=True)))
 for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "OFFICE", "TRAINING", "A/L", "MC"]):
     c = TOT[key]
