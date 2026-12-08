@@ -60,10 +60,10 @@ DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 # ------------------------------------------------------------------ style
 AR = "Arial"
-NAVY, SLATE, INK, MUTED, LINE, BG = "1F2A44", "3B4A66", "1E293B", "6B7280", "D5DAE1", "F4F6F9"
-ACCENT = "2F6FB2"
+NAVY, SLATE, INK, MUTED, LINE, BG = "E35205", "B8410A", "1F2937", "6B7280", "D6D3D1", "F5F5F4"   # Applus orange theme
+ACCENT = "3D4852"   # charcoal
 COL = {  # (fill, text)
-    "JOB": ("C9EBD3", "14532D"), "MOB": ("CFE0F5", "1E3A8A"), "REPORT": ("E5D9F5", "5B21B6"),
+    "JOB": ("C9EBD3", "14532D"), "MOB": ("E7E5E4", "44403C"), "REPORT": ("E5D9F5", "5B21B6"),
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
     "MC": ("F8C4C4", "991B1B")}
 
@@ -71,7 +71,7 @@ def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, colo
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
 sd = Side(style="thin", color=LINE)
 BOX = Border(left=sd, right=sd, top=sd, bottom=sd)
-HB = Border(left=Side(style="thin", color="2B3958"), right=Side(style="thin", color="2B3958"))
+HB = Border(left=Side(style="thin", color="C2490A"), right=Side(style="thin", color="C2490A"))
 C = Alignment(horizontal="center", vertical="center")
 CW = Alignment(horizontal="center", vertical="center", wrap_text=True)
 LT = Alignment(horizontal="left", vertical="center", indent=1)
@@ -92,7 +92,7 @@ def band(ws, title, sub, last_col):
     for c in range(1, last_col + 1):
         ws.cell(1, c).fill = FL(NAVY); ws.cell(2, c).fill = FL(NAVY)
     put(ws, "A1", title, F(16, True, "FFFFFF"), FL(NAVY), Alignment(horizontal="left", vertical="bottom", indent=1))
-    put(ws, "A2", sub, F(9, False, "B8C2D6"), FL(NAVY), Alignment(horizontal="left", vertical="top", indent=1))
+    put(ws, "A2", sub, F(9, False, "FFE0CC"), FL(NAVY), Alignment(horizontal="left", vertical="top", indent=1))
     ws.row_dimensions[1].height = 28; ws.row_dimensions[2].height = 18
 def jump(ws, ref, text, loc, bg=SLATE, fg="FFFFFF"):
     c = put(ws, ref, text, F(9, True, fg), FL(bg), C)
@@ -117,7 +117,7 @@ for k, w in {"A": 6, "B": 40, "C": 14, "D": 11, "E": 3, "F": 15, "G": 32, "H": 1
 band(st, "SETTINGS", "Yellow cells can be edited. Names typed here appear in every month of the schedule.", 11)
 put(st, "A4", "Year", F(9, True, MUTED), al=LT); put(st, "B4", YEAR, F(11, True, NAVY), al=LT, nf="0")
 put(st, "A5", "Utilization target", F(9, True, MUTED), al=LT)
-put(st, "B5", 0.8, F(11, True, "1D4ED8"), INPUT, LT, "0%", BOX)
+put(st, "B5", 0.8, F(11, True, "1F2937"), INPUT, LT, "0%", BOX)
 wb.defined_names["Tahun"] = DefinedName("Tahun", attr_text="SETTINGS!$B$4")
 wb.defined_names["Target"] = DefinedName("Target", attr_text="SETTINGS!$B$5")
 
@@ -128,7 +128,7 @@ S0 = 9
 for i in range(CAP):
     r = S0 + i
     put(st, f"A{r}", f'=IF(B{r}="","",{i+1})', F(9, False, MUTED), al=C, bd=BOX)
-    for c in "BCD": put(st, f"{c}{r}", None, F(9, False, "1D4ED8"), INPUT, LT if c == "B" else C, None, BOX)
+    for c in "BCD": put(st, f"{c}{r}", None, F(9, False, "1F2937"), INPUT, LT if c == "B" else C, None, BOX)
     if i < len(STAFF): st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
 S1 = S0 + CAP - 1
 put(st, f"B{S1+1}", "New staff: type in an empty row. Staff who leave: delete the name.", F(8, False, MUTED, True))
@@ -142,8 +142,8 @@ for i, h in enumerate(["DATE", "HOLIDAY", "NOTE"]):
 H0, H1 = 9, 38
 for i in range(H1 - H0 + 1):
     r = H0 + i
-    put(st, f"F{r}", None, F(9, False, "1D4ED8"), INPUT, C, "ddd, dd mmm yyyy", BOX)
-    put(st, f"G{r}", None, F(9, False, "1D4ED8"), INPUT, LT, None, BOX)
+    put(st, f"F{r}", None, F(9, False, "1F2937"), INPUT, C, "ddd, dd mmm yyyy", BOX)
+    put(st, f"G{r}", None, F(9, False, "1F2937"), INPUT, LT, None, BOX)
     put(st, f"H{r}", None, F(8, False, MUTED, True), INPUT, C, None, BOX)
     if i < len(HOLIDAYS):
         d, n, note = HOLIDAYS[i]
@@ -169,7 +169,7 @@ for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − 
 
 # ================================================================== SCHEDULE 2027  (Jan..Dec side by side)
 js.sheet_view.zoomScale = 90
-js.sheet_properties.tabColor = ACCENT
+js.sheet_properties.tabColor = NAVY
 KEYS = ["PROJ", "MOB", "AL", "MC"]
 R0 = 9; R1 = R0 + CAP - 1              # staff rows (row R0+i = SETTINGS row S0+i)
 MSTART, MEND = [], []
@@ -188,13 +188,13 @@ js.column_dimensions["B"].width = 34
 for m in range(12):
     for c in range(MSTART[m], MEND[m] + 1): js.column_dimensions[L(c)].width = 11
     js.column_dimensions[L(MEND[m] + 1)].width = 2.5
-for k in TOT.values(): js.column_dimensions[k].width = 9
-js.column_dimensions[TOT["WORK"]].width = 12
+for k in TOT.values(): js.column_dimensions[k].width = 11
+js.column_dimensions[TOT["WORK"]].width = 20
 for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
-js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, "B8C2D6")
+js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, "FFE0CC")
 js.row_dimensions[1].height = 20; js.row_dimensions[2].height = 13
 put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for m in range(12):
@@ -222,13 +222,13 @@ for m in range(12):
     put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(NAVY), C)
     g = MEND[m] + 1          # gap column after the month: navy in header, light in body
     for r in (6, 7, 8): js.cell(r, g).fill = FL(ACCENT)
-    for r in range(R0, R1 + 1): js.cell(r, g).fill = FL("6B7A99")
+    for r in range(R0, R1 + 1): js.cell(r, g).fill = FL("4A4F55")
     for c in range(MSTART[m] + 1, MEND[m] + 1): js.cell(6, c).fill = FL(NAVY)
     js.merge_cells(f"{c0}6:{c1}6")
     for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
         c = L(cc)
         put(js, f"{c}7", f"=DATE(Tahun,{k},{d})", F(11, True, "FFFFFF"), FL(NAVY), C, "d", HB)
-        put(js, f"{c}8", f'=CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun")', F(8, False, "E5E9F0"), FL(SLATE), C, None, HB)
+        put(js, f"{c}8", f'=CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun")', F(8, False, "FFE8D6"), FL(SLATE), C, None, HB)
         for r in range(R0, R1 + 1):
             cell = js.cell(r, cc)
             cell.font = F(9); cell.border = BOX
@@ -239,7 +239,7 @@ for m in range(12):
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
-    cf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL("F59E0B"), font=Font(color="FF000000", bold=True)))
+    cf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL("3D4852"), font=Font(color="FFFFFFFF", bold=True)))
     # hidden per-month counts
     for i in range(CAP):
         r = R0 + i; rng = f"{c0}{r}:{c1}{r}"
@@ -249,16 +249,16 @@ for m in range(12):
         js[f"{MC_}{r}"] = f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}"
         js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
 # year totals (visible) + staff names
-for key, lab in zip(TKEYS, ["Work Days\n(Project +\nMOB/DEMOB)", "A/L", "MC"]):
+for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "A/L", "MC"]):
     c = TOT[key]
-    put(js, f"{c}6", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
+    put(js, f"{c}6", lab, F(9, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
     js.merge_cells(f"{c}6:{c}8")
 put(js, f"{TOT['WORK']}5", "YEAR TOTAL", F(8, True, MUTED), FL(BG), C); js.merge_cells(f"{TOT['WORK']}5:{TOT['MC']}5")
 js.row_dimensions[5].height = 11
 for i in range(CAP):
     r = R0 + i; s = S0 + i
     js.row_dimensions[r].height = 30
-    zebra = FL("F8FAFC") if i % 2 else None
+    zebra = FL("FAFAF9") if i % 2 else None
     put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
     put(js, f"{TOT['WORK']}{r}", "=" + "+".join(f"{HCOL(k_, m)}{r}" for m in range(12) for k_ in ("PROJ", "MOB")), F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
@@ -273,16 +273,16 @@ def MLINK(m): return f"{SCH}{L(MSTART[m])}6"
 sm.sheet_properties.tabColor = "15803D"
 sm.column_dimensions["A"].width = 5; sm.column_dimensions["B"].width = 38
 for j in range(12): sm.column_dimensions[L(3 + j)].width = 7
-for c, w in zip("OPQRST", [9, 2, 10, 10, 8, 8]): sm.column_dimensions[c].width = w
-band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 20)
-heads = ["NO", "NAME"] + SHORT + ["TOTAL", None, "PROJECT\nDAYS", "MOB /\nDEMOB", "A/L", "MC"]
+for c, w in zip("OPQR", [14, 2, 8, 8]): sm.column_dimensions[c].width = w
+band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 18)
+heads = ["NO", "NAME"] + SHORT + ["TOTAL\nWORK DAYS\n(Project +\nMOB/DEMOB)", None, "A/L", "MC"]
 for i, h in enumerate(heads):
     if h is None: continue
     c = L(i + 1)
     put(sm, f"{c}4", h, F(9, True, "FFFFFF"), FL(NAVY), CW)
     if 2 <= i < 14:
         sm[f"{c}4"].hyperlink = Hyperlink(ref=f"{c}4", location=MLINK(i-2))
-sm.row_dimensions[4].height = 42
+sm.row_dimensions[4].height = 58
 put(sm, "B5", "Days in month", F(8, False, MUTED, True), FL(BG), LT)
 put(sm, "A5", None, fl=FL(BG))
 for j in range(12):
@@ -290,18 +290,18 @@ for j in range(12):
 RR0 = 6
 for i in range(CAP):
     r = RR0 + i; s = S0 + i
-    zebra = FL("F8FAFC") if i % 2 else None
+    zebra = FL("FAFAF9") if i % 2 else None
     put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), zebra, NAME_AL, None, BOX)
     for j in range(12):
         put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
-    put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("EEF2F7"), C, "0;-0;", BOX)
-    for col, key in (("Q", "PROJ"), ("R", "MOB"), ("S", "AL"), ("T", "MC")):
+    put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("FFF1E6"), C, "0;-0;", BOX)
+    for col, key in (("Q", "AL"), ("R", "MC")):
         f = "=" + "+".join(SREF(key, j, i) for j in range(12))
-        put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col in "ST" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
+        put(sm, f"{col}{r}", f, F(9, False, COL["LEAVE"][1] if key == "AL" else COL["MC"][1]), zebra, C, "General;-General;" if key == "AL" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
-for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S", "T"]:
+for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
     put(sm, f"{c}{RT}", f"=SUM({c}{RR0}:{c}{RT-1})", F(9, True, "FFFFFF"), FL(NAVY), C, "#,##0;-#,##0;-")
 sm.freeze_panes = f"C{RR0}"
 sm.conditional_formatting.add(f"B{RR0}:B{RT-1}", FormulaRule(formula=[f'SETTINGS!$D{S0}="OFFICE"'], fill=FL("FFF1A8")))
@@ -317,7 +317,7 @@ for k, w in widths.items(): ut.column_dimensions[k].width = w
 band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "All staff. Utilization = (project + MOB/DEMOB days) ÷ (days in month − A/L − MC).", 18)
 # report period
 put(ut, "B4", "Select month", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
-put(ut, "D4", "JAN", F(11, True, "1D4ED8"), INPUT, C, None, BOX)
+put(ut, "D4", "JAN", F(11, True, "1F2937"), INPUT, C, None, BOX)
 put(ut, "E4", '=D4&" "&Tahun&"  ·  "&DAY(EOMONTH(DATE(Tahun,RptMonth,1),0))&" days"', F(11, True, NAVY), al=LT)
 put(ut, "G4", "← pick a month from the drop-down", F(8, False, MUTED, True))
 wb.defined_names["RptMonth"] = DefinedName("RptMonth", attr_text='MATCH(UTILIZATION!$D$4,{"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"},0)')
@@ -335,7 +335,7 @@ for i, h in enumerate(HLP): ut[f"{L(20+i)}{M0}"] = h
 NAME_RNG = f"SETTINGS!$B${S0}:$B${S1}"
 for j in range(12):
     r = M0 + 1 + j
-    zebra = FL("F8FAFC") if j % 2 else None
+    zebra = FL("FAFAF9") if j % 2 else None
     def blk(key): return f"{SCH}${HCOL(key, j)}${R0}:${HCOL(key, j)}${R1}"
     c = put(ut, f"B{r}", SHORT[j], F(10, True, ACCENT), zebra, C, None, BOX)
     c.hyperlink = Hyperlink(ref=f"B{r}", location=MLINK(j))
@@ -386,7 +386,7 @@ for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "A/L +\nMC", "AVAILAB
 ut.row_dimensions[P0].height = 30
 for i in range(CAP):
     r = P0 + 1 + i; s = S0 + i
-    zebra = FL("F8FAFC") if i % 2 else None
+    zebra = FL("FAFAF9") if i % 2 else None
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
     put(ut, f"N{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!D{s})', F(8, False, MUTED), zebra, C, None, BOX)
@@ -397,7 +397,7 @@ for i in range(CAP):
     put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,INDEX($T${M0+1}:$T${M0+12},RptMonth)-P{r}))', F(9), zebra, C, "General", BOX)
     put(ut, f"R{r}", f'=IF(M{r}="","",IF(Q{r}=0,0,O{r}/Q{r}))', F(9, True), zebra, C, "0%", BOX)
 PE = P0 + CAP
-ucf.add(f"R{P0+1}:R{PE}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
+ucf.add(f"R{P0+1}:R{PE}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="F59E5B", showValue=True))
 
 # chart: utilization by month
 from openpyxl.chart.series import SeriesLabel
@@ -405,7 +405,7 @@ bar = BarChart(); bar.type = "col"
 bar.add_data(Reference(ut, min_col=3, min_row=M0 + 1, max_row=M0 + 12), titles_from_data=False)
 bar.set_categories(Reference(ut, min_col=2, min_row=M0 + 1, max_row=M0 + 12))
 bar.series[0].tx = SeriesLabel(v="Utilization")
-bar.series[0].graphicalProperties.solidFill = "2F6FB2"; bar.series[0].graphicalProperties.line.noFill = True
+bar.series[0].graphicalProperties.solidFill = "E35205"; bar.series[0].graphicalProperties.line.noFill = True
 bar.dataLabels = DataLabelList(); bar.dataLabels.showVal = True; bar.dataLabels.numFmt = "0%"
 bar.dataLabels.showSerName = False; bar.dataLabels.showCatName = False; bar.dataLabels.showLegendKey = False; bar.dataLabels.showPercent = False
 bar.gapWidth = 60
