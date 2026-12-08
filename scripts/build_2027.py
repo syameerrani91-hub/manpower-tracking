@@ -545,7 +545,7 @@ db.sheet_properties.tabColor = ORG
 db.sheet_view.showGridLines = False; db.sheet_view.zoomScale = 90
 db.column_dimensions["A"].width = 2
 for c in range(2, 14): db.column_dimensions[L(c)].width = 12.5
-band(db, f"MANPOWER DASHBOARD {YEAR}", "Inspection Service Line + HSE  ·  full-timers and freelancers  ·  everything updates from the SCHEDULE and FREELANCE tabs", 13)
+band(db, f"MANPOWER DASHBOARD {YEAR}", "Inspection Service Line + HSE  ·  full-timers  ·  everything updates from the SCHEDULE tab", 13)
 put(db, "B4", "Select month", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
 put(db, "C4", "JAN", F(11, True, "1F2937"), INPUT, C, None, BOX)
 ddv = DataValidation(type="list", formula1='"JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"', allow_blank=False, showErrorMessage=True, errorTitle="Month", error="Pick a month from the list (JAN-DEC).")
@@ -556,15 +556,14 @@ db.row_dimensions[4].height = 22
 
 # hidden workings (columns T onward)
 HD = 6   # first data row of the hidden monthly table
-for j, h in enumerate(["MONTH", "FT UTIL", "TARGET", "FT MAN-DAYS", "FL MAN-DAYS"]): db[f"{L(20 + j)}{HD - 1}"] = h
+for j, h in enumerate(["MONTH", "FT UTIL", "TARGET", "FT MAN-DAYS", "OFFICE+TRAINING"]): db[f"{L(20 + j)}{HD - 1}"] = h
 for m in range(12):
     r = HD + m; um = M0 + 1 + m
-    fblk = f"{FSH}{L(MSTART[m])}{FR0}:{L(MEND[m])}{FR1}"
     db[f"T{r}"] = SHORT[m]
     db[f"U{r}"] = f"=UTILIZATION!Z{um}"
     db[f"V{r}"] = "=Target"
     db[f"W{r}"] = f"=UTILIZATION!W{um}+UTILIZATION!X{um}"
-    db[f"X{r}"] = f"=MAX(0,COUNTA({fblk})-({cnt(fblk, NONWORK)}))"
+    db[f"X{r}"] = "=" + "+".join(f"SUM({SCH}${HCOL(k_, m)}${R0}:${HCOL(k_, m)}${R1})" for k_ in ("OFF", "TRN"))
     for c in "UV": db[f"{c}{r}"].number_format = "0%"
 HM = f"{HD}:{HD + 11}"
 pick = lambda c: f"INDEX({c}{HD}:{c}{HD + 11},DashM)"
@@ -579,16 +578,16 @@ for c in range(20, 40): db.column_dimensions[L(c)].hidden = True
 cards = [("MONTH UTILIZATION", f"={pick('U')}", "0%", '="Full-timers · target "&TEXT(Target,"0%")'),
          ("YTD UTILIZATION", f"={ytd}", "0%", '="JAN – "&$C$4'),
          ("FULL-TIMER MAN-DAYS", f"={pick('W')}", "#,##0", '="Project + MOB/DEMOB · "&$C$4'),
-         ("FREELANCE MAN-DAYS", f"={pick('X')}", "#,##0", '="Project + MOB/DEMOB · "&$C$4'),
+         ("OFFICE + TRAINING", f"={pick('X')}", "#,##0", '="Days not at site · "&$C$4'),
          ("A/L + MC DAYS", f"=INDEX(UTILIZATION!Y{M0 + 1}:Y{M0 + 12},DashM)", "General", '="Full-timers · "&$C$4'),
-         ("HEADCOUNT", f'=COUNTIF({NAME_RNG},"?*")&" + "&COUNTA({FSH}B{FR0}:B{FR1})', "@", '="Full-timers + freelancers"')]
+         ("HEADCOUNT", f'=COUNTIF({NAME_RNG},"?*")', "0", '="Full-timers (Inspection + HSE)"')]
 for i, (lab, fm, nf, sub) in enumerate(cards):
     a, b = L(2 + i * 2), L(3 + i * 2)
     for rr in (6, 7, 8, 9):
         for cc in (2 + i * 2, 3 + i * 2): db.cell(rr, cc).fill = FL(BLK)
     for cc in (2 + i * 2, 3 + i * 2): db.cell(6, cc).border = Border(top=Side(style="thick", color=ORG), left=Side(style="thin", color="FFFFFF") if cc == 2 + i * 2 and i else None)
     put(db, f"{a}6", lab, F(8, True, "FFFFFF"), FL(BLK), C); db.merge_cells(f"{a}6:{b}6")
-    put(db, f"{a}7", fm, F(22 if i < 5 else 18, True, ORG), FL(BLK), C, nf); db.merge_cells(f"{a}7:{b}8")
+    put(db, f"{a}7", fm, F(22, True, ORG), FL(BLK), C, nf); db.merge_cells(f"{a}7:{b}8")
     put(db, f"{a}9", sub, F(7, False, "BDBDBD", True), FL(BLK), C); db.merge_cells(f"{a}9:{b}9")
 db.row_dimensions[6].height = 20; db.row_dimensions[7].height = 22; db.row_dimensions[8].height = 20; db.row_dimensions[9].height = 14
 for rng_ in ("B7:C8", "D7:E8"):
@@ -596,35 +595,31 @@ for rng_ in ("B7:C8", "D7:E8"):
     db.conditional_formatting.add(rng_, FormulaRule(formula=[f"AND({rng_[:2]}>0,{rng_[:2]}<Target)"], font=Font(color="FFFF6B6B", bold=True)))
 
 # where is everyone (on the date used)
-section(db, "B11", "WHERE IS EVERYONE", 7)
+section(db, "B11", "WHERE IS EVERYONE", 5)
 put(db, "D11", '="·  "&TEXT(Z4,"ddd, dd mmm yyyy")&IF(YEAR(TODAY())=Tahun,"  (today)","  (1st of month)")', F(9, True, MUTED), al=Alignment(vertical="bottom"))
-for j, h in enumerate(["STATUS", None, "FULL-TIMERS", "FREELANCE", "SHARE"]):
+for j, h in enumerate(["STATUS", None, "FULL-TIMERS", "SHARE"]):
     if h: put(db, f"{L(2 + j)}12", h, F(8, True, "FFFFFF"), FL(NAVY), C)
     else: put(db, f"{L(2 + j)}12", None, fl=FL(NAVY))
 db.merge_cells("B12:C12")
 FTC = f"INDEX({SCH}$C${R0}:${L(MEND[11])}${R1},0,$AA$4)"
-FLC = f"INDEX({FSH}$C${FR0}:${L(MEND[11])}${FR1},0,$AA$4)"
 def stat(col, names):
     """Counts for one day column, only rows that have a name."""
     c2 = lambda pats: "+".join(f'COUNTIFS({col},"{p_}",{names},"?*")' for p_ in pats)
     mob, off, trn = c2(['MOB*', 'DEMOB*']), c2(['OFFICE*', 'WFH*']), c2(['TRAINING*', 'COURSE*'])
     lv = c2(LEAVE + ['HALF*'])
     return {"PROJ": f'MAX(0,COUNTIFS({col},"<>",{names},"?*")-({mob})-({off})-({trn})-({lv}))', "MOB": mob, "OFF": off, "TRN": trn, "LV": lv}
-sf, sl = stat(FTC, f"{SCH}$B${R0}:$B${R1}"), stat(FLC, f"{FSH}$B${FR0}:$B${FR1}")
+sf = stat(FTC, f"{SCH}$B${R0}:$B${R1}")
 rows_ = [("ON PROJECT", "PROJ", "JOB"), ("MOB / DEMOB", "MOB", "MOB"), ("OFFICE", "OFF", "OFF"), ("TRAINING / COURSE", "TRN", "TRN"), ("A/L / MC", "LV", "LEAVE")]
 for j, (lab, key, ck) in enumerate(rows_):
     r = 13 + j
     put(db, f"B{r}", lab, F(9, True, COL[ck][1]), FL(COL[ck][0]), LT, None, BOX); put(db, f"C{r}", None, fl=FL(COL[ck][0]), bd=BOX); db.merge_cells(f"B{r}:C{r}")
     put(db, f"D{r}", f"=IFERROR({sf[key]},0)", F(11, True), None, C, "0;-0;-", BOX)
-    put(db, f"E{r}", f"=IFERROR({sl[key]},0)", F(11, True), None, C, "0;-0;-", BOX)
-    put(db, f"F{r}", f"=IFERROR(D{r}/COUNTIF({NAME_RNG},\"?*\"),0)", F(9, False, MUTED), None, C, "0%", BOX)
+    put(db, f"E{r}", f"=IFERROR(D{r}/COUNTIF({NAME_RNG},\"?*\"),0)", F(9, False, MUTED), None, C, "0%", BOX)
 r = 18
 put(db, f"B{r}", "NOT ASSIGNED", F(9, True, "404040"), FL(OFFDAY), LT, None, BOX); put(db, f"C{r}", None, fl=FL(OFFDAY), bd=BOX); db.merge_cells(f"B{r}:C{r}")
 put(db, f"D{r}", f'=MAX(0,COUNTIF({NAME_RNG},"?*")-SUM(D13:D17))', F(11, True), None, C, "0;-0;-", BOX)
-put(db, f"E{r}", "", F(9, False, MUTED), None, C, None, BOX)
-put(db, f"F{r}", f'=IFERROR(D{r}/COUNTIF({NAME_RNG},"?*"),0)', F(9, False, MUTED), None, C, "0%", BOX)
+put(db, f"E{r}", f'=IFERROR(D{r}/COUNTIF({NAME_RNG},"?*"),0)', F(9, False, MUTED), None, C, "0%", BOX)
 db.conditional_formatting.add("D13:D18", DataBarRule(start_type="num", start_value=0, end_type="max", color="F59E5B", showValue=True))
-db.conditional_formatting.add("E13:E17", DataBarRule(start_type="num", start_value=0, end_type="max", color="9CA3AF", showValue=True))
 for r in range(12, 19): db.row_dimensions[r].height = 20
 
 # top 5 full-timers by YTD utilization
@@ -674,11 +669,11 @@ c2 = BarChart(); c2.type = "col"; c2.grouping = "clustered"
 c2.add_data(Reference(db, min_col=23, min_row=HD, max_row=HD + 11), titles_from_data=False)
 c2.add_data(Reference(db, min_col=24, min_row=HD, max_row=HD + 11), titles_from_data=False)
 c2.set_categories(Reference(db, min_col=20, min_row=HD, max_row=HD + 11))
-c2.series[0].tx = SeriesLabel(v="Full-timers"); c2.series[1].tx = SeriesLabel(v="Freelance")
+c2.series[0].tx = SeriesLabel(v="Site (project + MOB/DEMOB)"); c2.series[1].tx = SeriesLabel(v="Office + training")
 c2.series[0].graphicalProperties.solidFill = ORG; c2.series[1].graphicalProperties.solidFill = BLK
 for s_ in c2.series: s_.graphicalProperties.line.noFill = True
 c2.gapWidth = 50; c2.overlap = -10; c2.y_axis.majorGridlines = None; c2.y_axis.scaling.min = 0
-c2.title = "Man-days by month"; c2.title.overlay = False
+c2.title = "Full-timer man-days by month"; c2.title.overlay = False
 c2.legend.position = "b"; c2.x_axis.delete = False; c2.y_axis.delete = False
 c2.height = 7.8; c2.width = 14.2
 c2.visible_cells_only = False
