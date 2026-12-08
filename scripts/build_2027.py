@@ -413,7 +413,6 @@ for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "A/L +\nMC", "AVAILAB
 ut.row_dimensions[P0].height = 30
 for i in range(CAP):
     r = P0 + 1 + i; s = S0 + i
-    if i in SEP: ut.row_dimensions[r].height = 8
     zebra = FL("F7F7F7") if i % 2 else None
     g = GRP(i)
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
@@ -456,7 +455,8 @@ wb.calculation.fullCalcOnLoad = True
 for k_ in SEP:
     for c in range(1, TOT0 + len(TKEYS)): js.cell(R0 + k_, c).fill = FL(BLK)
     for c in [*range(1, 16), *range(17, 21)]: sm.cell(RR0 + k_, c).fill = FL(BLK)
-    for c in range(12, 19): ut.cell(P0 + 1 + k_, c).fill = FL(BLK)
-    js.row_dimensions[R0 + k_].height = 6; sm.row_dimensions[RR0 + k_].height = 5; ut.row_dimensions[P0 + 1 + k_].height = 5
+    for c in range(12, 19):   # UTILIZATION shares rows with the monthly table: keep row height, draw a thick black line instead
+        ut.cell(P0 + 1 + k_, c).fill = PatternFill(fill_type=None); ut.cell(P0 + 1 + k_, c).border = Border(top=Side(style="thick", color="000000"))
+    js.row_dimensions[R0 + k_].height = 6; sm.row_dimensions[RR0 + k_].height = 5
 wb.save(OUT)
 print("saved", OUT)
