@@ -17,7 +17,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "2027 - Manpower Tracking.xlsx"
 YEAR = 2027
 
 # Inspection Service Line + HSE from the 2026 FULLTIMER grid (resigned staff and SMD left out).
-# type OFFICE = the yellow "office staff" in the 2026 utilisation summary; they are left out of team utilization.
+# type OFFICE = the yellow "office staff" in the 2026 utilisation summary; highlighted in SUMMARY.
 STAFF = [
     ("HAFIZUL ALI", "INSPECTION", "OFFICE"), ("MUHAMMAD SYAMEER", "INSPECTION", "OFFICE"),
     ("MOHAMAD NIZAM", "INSPECTION", "OFFICE"), ("MUHAMMAD EIZAZ FAHMY", "INSPECTION", "OFFICE"),
@@ -135,7 +135,7 @@ for i in range(CAP):
     if i < len(STAFF): st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
 S1 = S0 + CAP - 1
 put(st, f"B{S1+1}", "New staff: type in an empty row. Staff who leave: delete the name.", F(8, False, MUTED, True))
-put(st, f"B{S1+2}", "TYPE = OFFICE: highlighted in SUMMARY and left out of team utilization.", F(8, False, MUTED, True))
+put(st, f"B{S1+2}", "TYPE = OFFICE: name highlighted in SUMMARY. All staff count in utilization.", F(8, False, MUTED, True))
 dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv); dv.add(f"C{S0}:C{S1}")
 dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv); dv.add(f"D{S0}:D{S1}")
 
@@ -168,7 +168,7 @@ for i, (lab, key) in enumerate([("Public holiday", "PH"), ("Weekend (Sat / Sun)"
     put(st, f"J{r}", None, fl=FL(COL[key][0]), bd=BOX); put(st, f"K{r}", lab, al=LT)
 wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
 r = CODE_R1 + 5
-for t in ["Utilization = (job + MOB/DEMOB + report days)", "   ÷ (working days − leave days).",
+for t in ["Utilization = all work days (job, MOB/DEMOB, report,", "   office/WFH, training) ÷ (working days − leave).",
           "Working days = Mon-Fri minus public holidays."]:
     put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
@@ -315,7 +315,7 @@ ut.sheet_properties.tabColor = "B45309"
 widths = {"A": 2, "B": 13, "C": 11, "D": 11, "E": 12, "F": 12, "G": 12, "H": 12, "I": 12, "J": 12, "K": 2,
           "L": 5, "M": 34, "N": 10, "O": 10, "P": 10, "Q": 10, "R": 12}
 for k, w in widths.items(): ut.column_dimensions[k].width = w
-band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "Site staff only (TYPE = SITE). Utilization = site days (job + MOB/DEMOB + report) ÷ (working days − leave).", 18)
+band(ut, f"OVERALL MANPOWER UTILIZATION {YEAR}", "All staff (site + office). Utilization = work days (site + report + office + training) ÷ (working days − leave).", 18)
 # report period
 put(ut, "B4", "Report up to", F(9, True, MUTED), al=Alignment(horizontal="left", vertical="center"))
 put(ut, "D4", "=IF(YEAR(TODAY())=Tahun,MONTH(TODAY()),IF(YEAR(TODAY())>Tahun,12,1))", F(11, True, "1D4ED8"), INPUT, C, "0", BOX)
@@ -327,7 +327,7 @@ ut.row_dimensions[4].height = 22
 
 # monthly table
 M0 = 13
-section(ut, f"B{M0-1}", "MONTHLY UTILIZATION  (site staff)", 10)
+section(ut, f"B{M0-1}", "MONTHLY UTILIZATION  (all staff)", 10)
 mh = ["MONTH", "WORKING\nDAYS", "HEAD-\nCOUNT", "AVAILABLE\nMAN-DAYS", "SITE\nMAN-DAYS", "OFFICE /\nTRAINING", "LEAVE\nDAYS", "UTILIZATION", "vs TARGET"]
 for i, h in enumerate(mh):
     put(ut, f"{L(2+i)}{M0}", h, F(8, True, "FFFFFF"), FL(NAVY), CW)
@@ -340,19 +340,19 @@ for j in range(12):
     c = put(ut, f"B{r}", SHORT[j], F(9, True, ACCENT), zebra, C, None, BOX)
     c.hyperlink = Hyperlink(ref=f"B{r}", location=f"{SCH}A{brow(j)}")
     put(ut, f"C{r}", f"=NETWORKDAYS(DATE(Tahun,{j+1},1),EOMONTH(DATE(Tahun,{j+1},1),0),Holidays)", F(9), zebra, C, "0", BOX)
-    put(ut, f"D{r}", f'=COUNTIFS({TYPE_RNG},"SITE",{NAME_RNG},"?*")', F(9), zebra, C, "0", BOX)
-    put(ut, f"H{r}", f'=SUMIF({TYPE_RNG},"SITE",{blk("LEAVE")})', F(9, False, COL["LEAVE"][1]), zebra, C, "#,##0.#;-#,##0.#;-", BOX)
+    put(ut, f"D{r}", f'=COUNTIF({NAME_RNG},"?*")', F(9), zebra, C, "0", BOX)
+    put(ut, f"H{r}", f'=SUM({blk("LEAVE")})', F(9, False, COL["LEAVE"][1]), zebra, C, "#,##0.#;-#,##0.#;-", BOX)
     put(ut, f"E{r}", f"=MAX(0,C{r}*D{r}-H{r})", F(9), zebra, C, "#,##0.#", BOX)
-    put(ut, f"F{r}", f'=SUMIF({TYPE_RNG},"SITE",{blk("SITE")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
-    put(ut, f"G{r}", f'=SUMIF({TYPE_RNG},"SITE",{blk("OFFICE")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
-    put(ut, f"I{r}", f"=IF(E{r}=0,0,F{r}/E{r})", F(10, True), zebra, C, "0%", BOX)
-    put(ut, f"J{r}", f'=IF(F{r}=0,"–",IF(I{r}>=Target,"▲ On target",IF(I{r}>=Target-0.15,"● Near","▼ Below")))', F(8, True), zebra, C, None, BOX)
+    put(ut, f"F{r}", f'=SUM({blk("SITE")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
+    put(ut, f"G{r}", f'=SUM({blk("OFFICE")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
+    put(ut, f"I{r}", f"=IF(E{r}=0,0,(F{r}+G{r})/E{r})", F(10, True), zebra, C, "0%", BOX)
+    put(ut, f"J{r}", f'=IF(F{r}+G{r}=0,"–",IF(I{r}>=Target,"▲ On target",IF(I{r}>=Target-0.15,"● Near","▼ Below")))', F(8, True), zebra, C, None, BOX)
 MT = M0 + 13
 put(ut, f"B{MT}", "YEAR", F(9, True, "FFFFFF"), FL(NAVY), C)
 put(ut, f"C{MT}", f"=SUM(C{M0+1}:C{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
 put(ut, f"D{MT}", f"=D{M0+12}", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
 for c in "EFGH": put(ut, f"{c}{MT}", f"=SUM({c}{M0+1}:{c}{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, "#,##0.#;-#,##0.#;-")
-put(ut, f"I{MT}", f"=IF(E{MT}=0,0,F{MT}/E{MT})", F(10, True, "FFFFFF"), FL(NAVY), C, "0%")
+put(ut, f"I{MT}", f"=IF(E{MT}=0,0,(F{MT}+G{MT})/E{MT})", F(10, True, "FFFFFF"), FL(NAVY), C, "0%")
 put(ut, f"J{MT}", None, fl=FL(NAVY))
 ucf = ut.conditional_formatting
 ucf.add(f"I{M0+1}:I{M0+12}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
@@ -361,9 +361,9 @@ for txt, col in (("▲", "15803D"), ("●", "B45309"), ("▼", "B42318")):
 
 # KPI cards (row 6-9), YTD up to RptMonth
 yrng = lambda c: f"SUMPRODUCT(({c}{M0+1}:{c}{M0+12})*(ROW({c}{M0+1}:{c}{M0+12})-{M0}<=RptMonth))"
-kpis = [("YTD UTILIZATION", f"=IF({yrng('E')}=0,0,{yrng('F')}/{yrng('E')})", "0%"),
-        ("SITE MAN-DAYS (YTD)", f"={yrng('F')}", "#,##0"),
-        ("SITE STAFF", f"=D{M0+1}", "0"),
+kpis = [("YTD UTILIZATION", f"=IF({yrng('E')}=0,0,({yrng('F')}+{yrng('G')})/{yrng('E')})", "0%"),
+        ("WORK MAN-DAYS (YTD)", f"={yrng('F')}+{yrng('G')}", "#,##0"),
+        ("TOTAL STAFF", f"=D{M0+1}", "0"),
         ("LEAVE DAYS (YTD)", f"={yrng('H')}", "#,##0.#")]
 for i, (lab, fm, nf) in enumerate(kpis):
     a, b = L(2 + i * 2), L(3 + i * 2)
@@ -381,7 +381,7 @@ ucf.add("B7:C8", FormulaRule(formula=["AND($B$7>0,$B$7<Target)"], font=Font(colo
 # per-staff YTD table
 P0 = 6
 section(ut, "L4", "UTILIZATION BY STAFF  (Jan – report month)", 18)
-for i, h in enumerate(["NO", "NAME", "TYPE", "SITE\nDAYS", "LEAVE\nDAYS", "AVAILABLE\nDAYS", "UTILIZATION"]):
+for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "LEAVE\nDAYS", "AVAILABLE\nDAYS", "UTILIZATION"]):
     put(ut, f"{L(12+i)}{P0}", h, F(8, True, "FFFFFF"), FL(NAVY), CW)
 ut.row_dimensions[P0].height = 30
 for i in range(CAP):
@@ -390,7 +390,7 @@ for i in range(CAP):
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
     put(ut, f"N{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!D{s})', F(8, False, MUTED), zebra, C, None, BOX)
-    site = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['SITE']}{BLOCK[j][1] + i}" for j in range(12))
+    site = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['WORK']}{BLOCK[j][1] + i}" for j in range(12))
     leave = "+".join(f"({j+1}<=RptMonth)*{SCH}{SUMC['LEAVE']}{BLOCK[j][1] + i}" for j in range(12))
     put(ut, f"O{r}", f'=IF(M{r}="","",{site})', F(9, True, COL["JOB"][1]), zebra, C, "0", BOX)
     put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "0.#;-0.#;0", BOX)
@@ -398,17 +398,16 @@ for i in range(CAP):
     put(ut, f"R{r}", f'=IF(M{r}="","",IF(Q{r}=0,0,O{r}/Q{r}))', F(9, True), zebra, C, "0%", BOX)
 PE = P0 + CAP
 ucf.add(f"R{P0+1}:R{PE}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
-ucf.add(f"L{P0+1}:R{PE}", FormulaRule(formula=[f'$N{P0+1}="OFFICE"'], font=Font(color="FF9CA3AF")))
-put(ut, f"M{PE+1}", "Grey rows = office staff (shown for reference, not in team utilization).", F(8, False, MUTED, True))
 
 # combo chart: site man-days (columns) + utilization (line)
-bar = BarChart(); bar.type = "col"
-bar.add_data(Reference(ut, min_col=6, min_row=M0, max_row=M0 + 12), titles_from_data=True)
+bar = BarChart(); bar.type = "col"; bar.grouping = "stacked"; bar.overlap = 100
+bar.add_data(Reference(ut, min_col=6, max_col=7, min_row=M0, max_row=M0 + 12), titles_from_data=True)
 bar.set_categories(Reference(ut, min_col=2, min_row=M0 + 1, max_row=M0 + 12))
 bar.series[0].graphicalProperties.solidFill = "1F2A44"; bar.series[0].graphicalProperties.line.noFill = True
 bar.series[0].tx = None
 from openpyxl.chart.series import SeriesLabel
-bar.series[0].tx = SeriesLabel(v="Site man-days")
+bar.series[0].tx = SeriesLabel(v="Site man-days"); bar.series[1].tx = SeriesLabel(v="Office / training man-days")
+bar.series[1].graphicalProperties.solidFill = "9DB4D9"; bar.series[1].graphicalProperties.line.noFill = True
 bar.gapWidth = 70
 bar.y_axis.title = "Man-days"; bar.y_axis.majorGridlines = None
 line = LineChart()
@@ -421,7 +420,7 @@ line.y_axis.axId = 200; line.y_axis.title = "Utilization"; line.y_axis.number_fo
 line.y_axis.crosses = "max"; line.y_axis.majorGridlines = None
 line.y_axis.scaling.min = 0; line.y_axis.scaling.max = 1.2
 bar += line
-bar.title = "Monthly site man-days & utilization"; bar.title.overlay = False
+bar.title = "Monthly man-days & utilization"; bar.title.overlay = False
 bar.legend.position = "b"; bar.legend.overlay = False
 bar.roundedCorners = False
 bar.x_axis.delete = False; bar.y_axis.delete = False; line.y_axis.delete = False
