@@ -24,10 +24,11 @@ Contains staff names - keep the repository private.
 
 ---
 
-# Manpower Tracking 2027 (versi ringkas)
+# Manpower Tracking 2027
 
-- `2027 - Manpower Tracking.xlsx` - 3 tab sahaja:
-  - **JADUAL 2027** - 12 bulan disusun atas-bawah (satu blok sebulan), butang JAN..DIS di atas untuk lompat. Dropdown kod, warna auto, hujung minggu / cuti umum berlorek.
-  - **RINGKASAN** - macam "Manpower Utilisation Summary": hari kerja sebulan, total, site workday + report, office/training, cuti.
-  - **TETAPAN** - nama staff (Inspection + HSE, tiada SMD), cuti umum 2027, senarai kod.
-- `scripts/build_2027.py` - bina semula: `python3 scripts/build_2027.py "2027 - Manpower Tracking.xlsx"`
+- `2027 - Manpower Tracking.xlsx` - 4 tabs, English:
+  - **SCHEDULE 2027** - 12 months stacked (one block per month), JAN..DEC jump buttons. Drop-down codes, auto colours, weekend and public-holiday columns shaded.
+  - **UTILIZATION** - overall utilization of site staff: YTD KPI cards, monthly table vs target, combo chart, utilization per staff.
+  - **SUMMARY** - work days per staff per month (like the 2026 utilisation summary).
+  - **SETTINGS** - staff names (Inspection + HSE, no SMD), public holidays 2027, utilization target, codes.
+- `scripts/build_2027.py` - rebuild: `python3 scripts/build_2027.py "2027 - Manpower Tracking.xlsx"`
