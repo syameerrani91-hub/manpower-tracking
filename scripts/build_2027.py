@@ -39,18 +39,24 @@ STAFF = [
 ]
 CAP = 32
 SEP = {i for i, x in enumerate(STAFF) if x is None}   # blank separator rows between groups
+_S = sorted(SEP)
+GROUPS = [("OFFICE BASED", "D8E4BC", "C4D79B"), ("SITE BASED", "FCE4D6", "F8CBAD"), ("HSE", "E4DFEC", "CCC0DA")]  # (label, name fill, no fill)
+def GRP(i):
+    """Colour group of staff row i (office / site / HSE), None for separators and empty rows."""
+    if i in SEP or i >= len(STAFF): return None
+    return GROUPS[sum(1 for k in _S if k < i)]
 
 HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasan Am 2027, Bahagian Kabinet JPM) - national + Selangor
-    ("2027-01-01", "New Year's Day", "Selangor"), ("2027-01-22", "Thaipusam", "Selangor"),
-    ("2027-02-06", "Chinese New Year", "National"), ("2027-02-07", "Chinese New Year (Day 2)", "National"),
-    ("2027-02-08", "Chinese New Year (replacement)", "Selangor"), ("2027-02-24", "Nuzul Al-Quran", "Selangor"),
-    ("2027-03-10", "Hari Raya Aidilfitri", "National"), ("2027-03-11", "Hari Raya Aidilfitri (Day 2)", "National"),
+    ("2027-01-01", "New Year", "Selangor"), ("2027-01-22", "Thaipusam", "Selangor"),
+    ("2027-02-06", "Chinese New Year", "National"), ("2027-02-07", "CNY Day 2", "National"),
+    ("2027-02-08", "CNY (replace)", "Selangor"), ("2027-02-24", "Nuzul Al-Quran", "Selangor"),
+    ("2027-03-10", "Hari Raya", "National"), ("2027-03-11", "Raya Day 2", "National"),
     ("2027-05-01", "Labour Day", "National"), ("2027-05-17", "Hari Raya Haji", "National"),
     ("2027-05-20", "Wesak Day", "National"), ("2027-06-06", "Awal Muharram", "National"),
-    ("2027-06-07", "Agong's Birthday", "National"), ("2027-06-08", "Awal Muharram (replacement)", "Selangor"),
-    ("2027-08-15", "Prophet Muhammad's Birthday", "National"), ("2027-08-16", "Prophet's Birthday (replacement)", "Selangor"),
+    ("2027-06-07", "Agong's Bday", "National"), ("2027-06-08", "Awal Muharram (replace)", "Selangor"),
+    ("2027-08-15", "Maulidur Rasul", "National"), ("2027-08-16", "Maulidur Rasul (replace)", "Selangor"),
     ("2027-08-31", "National Day", "National"), ("2027-09-16", "Malaysia Day", "National"),
-    ("2027-10-28", "Deepavali", "Selangor"), ("2027-12-11", "Sultan of Selangor's Birthday", "Selangor"),
+    ("2027-10-28", "Deepavali", "Selangor"), ("2027-12-11", "Sultan Selangor Bday", "Selangor"),
     ("2027-12-25", "Christmas Day", "National"),
 ]
 HDATES = {datetime.date.fromisoformat(d) for d, _, _ in HOLIDAYS}
@@ -141,7 +147,7 @@ for i in range(CAP):
     if i < len(STAFF) and STAFF[i]: st[f"B{r}"].value, st[f"C{r}"].value, st[f"D{r}"].value = STAFF[i]
 S1 = S0 + CAP - 1
 put(st, f"B{S1+1}", "New staff: type in an empty row. Staff who leave: delete the name.", F(8, False, MUTED, True))
-put(st, f"B{S1+2}", "TYPE = OFFICE: name highlighted in SUMMARY. All staff count in utilization.", F(8, False, MUTED, True))
+put(st, f"B{S1+2}", "Name colours: green = office, orange = site, purple = HSE. All staff count in utilization.", F(8, False, MUTED, True))
 dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv); dv.add(f"C{S0}:C{S1}")
 dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv); dv.add(f"D{S0}:D{S1}")
 
@@ -160,6 +166,7 @@ for i in range(H1 - H0 + 1):
 put(st, f"F{H1+1}", "Source: Jadual Hari Kelepasan Am 2027 (Bahagian Kabinet, JPM) via kalendar.ecentral.my.", F(8, False, MUTED, True))
 put(st, f"F{H1+2}", "National = whole Malaysia. Selangor = Selangor state holiday / replacement day.", F(8, False, MUTED, True))
 wb.defined_names["Holidays"] = DefinedName("Holidays", attr_text=f"SETTINGS!$F${H0}:$F${H1}")
+wb.defined_names["HolidayName"] = DefinedName("HolidayName", attr_text=f"SETTINGS!$G${H0}:$G${H1}")
 
 section(st, "J7", "STATUS CODES", 11)
 put(st, "J8", "CODE", F(9, True, "FFFFFF"), FL(NAVY), C); put(st, "K8", "MEANING", F(9, True, "FFFFFF"), FL(NAVY), C)
@@ -200,7 +207,7 @@ for m in range(12):
 for k in TOT.values(): js.column_dimensions[k].width = 11
 js.column_dimensions[TOT["WORK"]].width = 20
 for c in range(HLP0, HLP0 + 12 * len(KEYS)): js.column_dimensions[L(c)].hidden = True
-band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick a code from the drop-down or type the project no. Grey = weekend / public holiday.", LASTC)
+band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick a code from the drop-down or type the project no. Grey = weekend / public holiday (holiday name shown under the date, list in SETTINGS).", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
 js["A1"].font = F(13, True, "FFFFFF"); js["A2"].font = F(8, False, ORG_LT)
@@ -219,7 +226,7 @@ js.row_dimensions[4].height = 15
 put(js, "A6", None, fl=FL(ORG)); put(js, "B6", None, fl=FL(ORG))
 put(js, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(js, "B7", "NAME", F(9, True, "FFFFFF"), FL(NAVY), LT)
 put(js, "A8", None, fl=FL(SLATE)); put(js, "B8", None, fl=FL(SLATE))
-js.row_dimensions[6].height = 20; js.row_dimensions[7].height = 18; js.row_dimensions[8].height = 13
+js.row_dimensions[6].height = 20; js.row_dimensions[7].height = 18; js.row_dimensions[8].height = 26
 js.freeze_panes = f"C{R0}"
 
 dv = DataValidation(type="list", formula1="=CodeList", allow_blank=True, showErrorMessage=False)
@@ -238,7 +245,7 @@ for m in range(12):
     for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
         c = L(cc)
         put(js, f"{c}7", f"=DATE(Tahun,{k},{d})", F(11, True, "FFFFFF"), FL(NAVY), C, "d", HB)
-        put(js, f"{c}8", f'=IF(COUNTIF(Holidays,{c}7),"PH",CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))', F(8, True, ORG_LT), FL(SLATE), C, None, HB)
+        put(js, f"{c}8", f'=IFERROR(INDEX(HolidayName,MATCH({c}7,Holidays,0)),CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))', F(8, True, ORG_LT), FL(SLATE), CW, None, HB)
         for r in range(R0, R1 + 1):
             cell = js.cell(r, cc)
             cell.font = F(9); cell.border = BOX
@@ -275,8 +282,9 @@ for i in range(CAP):
         for c in range(1, LASTC + 1):
             if js.cell(r, c).fill.fgColor.rgb in (None, "00000000"): js.cell(r, c).fill = FL("D9D9D9")
     zebra = FL("F7F7F7") if i % 2 else None
-    put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
-    put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
+    g = GRP(i)
+    put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
+    put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), FL(g[1]) if g else zebra, NAME_AL, None, BOX)
     put(js, f"{TOT['WORK']}{r}", "=" + "+".join(f"{HCOL(k_, m)}{r}" for m in range(12) for k_ in ("PROJ", "MOB")), F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
     for key, colr, nf in (("OFF", COL["OFF"][1], "0;-0;"), ("TRN", COL["TRN"][1], "0;-0;"), ("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
         put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, False, colr), zebra, C, nf, BOX)
@@ -308,8 +316,9 @@ for i in range(CAP):
     r = RR0 + i; s = S0 + i
     if i in SEP: sm.row_dimensions[r].height = 8
     zebra = FL("F7F7F7") if i % 2 else None
-    put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
-    put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), zebra, NAME_AL, None, BOX)
+    g = GRP(i)
+    put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
+    put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), FL(g[1]) if g else zebra, NAME_AL, None, BOX)
     for j in range(12):
         put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("FFF1E6"), C, "0;-0;", BOX)
@@ -321,10 +330,9 @@ put(sm, f"A{RT}", None, fl=FL(ORG)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFF
 for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S", "T"]:
     put(sm, f"{c}{RT}", f"=SUM({c}{RR0}:{c}{RT-1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
 sm.freeze_panes = f"C{RR0}"
-sm.conditional_formatting.add(f"B{RR0}:B{RT-1}", FormulaRule(formula=[f'SETTINGS!$D{S0}="OFFICE"'], fill=FL("FDE3D3")))
 sm.conditional_formatting.add(f"C{RR0}:N{RT-1}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
                                                                end_type="num", end_value=25, end_color="5FB87A"))
-put(sm, f"B{RT+1}", "Highlighted names = office staff (TYPE = OFFICE in SETTINGS).", F(8, False, MUTED, True))
+put(sm, f"B{RT+1}", "Name colours:  green = office based   ·   orange = site based   ·   purple = HSE", F(8, False, MUTED, True))
 
 # ================================================================== UTILIZATION (overall)
 ut.sheet_properties.tabColor = ORG
@@ -405,8 +413,9 @@ for i in range(CAP):
     r = P0 + 1 + i; s = S0 + i
     if i in SEP: ut.row_dimensions[r].height = 8
     zebra = FL("F7F7F7") if i % 2 else None
-    put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
-    put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
+    g = GRP(i)
+    put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
+    put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), FL(g[1]) if g else zebra, NAME_AL, None, BOX)
     put(ut, f"N{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!D{s})', F(8, False, MUTED), zebra, C, None, BOX)
     site = "CHOOSE(RptMonth," + ",".join(f"{SREF('PROJ', j, i)}+{SREF('MOB', j, i)}" for j in range(12)) + ")"
     leave = "CHOOSE(RptMonth," + ",".join(f"{SREF('AL', j, i)}+{SREF('MC', j, i)}" for j in range(12)) + ")"
