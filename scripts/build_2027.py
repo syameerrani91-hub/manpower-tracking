@@ -252,6 +252,8 @@ for m in range(12):
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     grid = f"{c0}{R0}:{c1}{R1}"; tl = f"{c0}{R0}"
     dv.add(grid)
+    for k_ in SEP:   # separator rows stay solid black, even on weekends / holidays
+        cf.add(f"{c0}{R0+k_}:{c1}{R0+k_}", FormulaRule(formula=["TRUE"], fill=FL(BLK), stopIfTrue=True))
     for pats, key in [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
@@ -450,5 +452,11 @@ for ws_ in (ut, sm, st):
 
 wb.active = 0
 wb.calculation.fullCalcOnLoad = True
+# separator rows between staff groups: one solid black line across each table
+for k_ in SEP:
+    for c in range(1, TOT0 + len(TKEYS)): js.cell(R0 + k_, c).fill = FL(BLK)
+    for c in [*range(1, 16), *range(17, 21)]: sm.cell(RR0 + k_, c).fill = FL(BLK)
+    for c in range(12, 19): ut.cell(P0 + 1 + k_, c).fill = FL(BLK)
+    js.row_dimensions[R0 + k_].height = 6; sm.row_dimensions[RR0 + k_].height = 5; ut.row_dimensions[P0 + 1 + k_].height = 5
 wb.save(OUT)
 print("saved", OUT)
