@@ -187,7 +187,7 @@ js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 34
 for m in range(12):
     for c in range(MSTART[m], MEND[m] + 1): js.column_dimensions[L(c)].width = 11
-    js.column_dimensions[L(MEND[m] + 1)].width = 1.5
+    js.column_dimensions[L(MEND[m] + 1)].width = 2.5
 for k in TOT.values(): js.column_dimensions[k].width = 9
 js.column_dimensions[TOT["WORK"]].width = 12
 for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
@@ -221,8 +221,8 @@ for m in range(12):
     k = m + 1; c0, c1 = L(MSTART[m]), L(MEND[m])
     put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(NAVY), C)
     g = MEND[m] + 1          # gap column after the month: navy in header, light in body
-    for r in (6, 7, 8): js.cell(r, g).fill = FL(NAVY)
-    for r in range(R0, R1 + 1): js.cell(r, g).fill = FL(BG)
+    for r in (6, 7, 8): js.cell(r, g).fill = FL(ACCENT)
+    for r in range(R0, R1 + 1): js.cell(r, g).fill = FL("6B7A99")
     for c in range(MSTART[m] + 1, MEND[m] + 1): js.cell(6, c).fill = FL(NAVY)
     js.merge_cells(f"{c0}6:{c1}6")
     for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
