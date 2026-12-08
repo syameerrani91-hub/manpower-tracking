@@ -56,6 +56,7 @@ HOLIDAYS = [  # source: kalendar.ecentral.my/kalendar-2027 (Jadual Hari Kelepasa
 HDATES = {datetime.date.fromisoformat(d) for d, _, _ in HOLIDAYS}
 
 CODES = [("MOB", "Mobilization to site", "MOB"), ("DEMOB", "Demobilization from site", "MOB"),
+         ("OFFICE", "In office (not at site)", "OFF"), ("TRAINING/COURSE", "Training or course", "TRN"),
          ("A/L", "Annual leave", "LEAVE"), ("MC", "Medical leave (MC)", "MC")]
 MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
 SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -63,12 +64,12 @@ DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 # ------------------------------------------------------------------ style
 AR = "Arial"
-NAVY, SLATE, INK, MUTED, LINE, BG = "E35205", "B8410A", "1F2937", "6B7280", "D6D3D1", "F5F5F4"   # Applus orange theme
+NAVY, SLATE, INK, MUTED, LINE, BG = "E35205", "B8410A", "1F2937", "6B7280", "8C8C8C", "F5F5F4"   # Applus orange theme
 ACCENT = "3D4852"   # charcoal
 COL = {  # (fill, text)
     "JOB": ("C9EBD3", "14532D"), "MOB": ("E7E5E4", "44403C"), "REPORT": ("E5D9F5", "5B21B6"),
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
-    "MC": ("F8C4C4", "991B1B")}
+    "MC": ("F8C4C4", "991B1B"), "OFF": ("EFE3C8", "6B4F1D"), "TRN": ("E9D8F2", "6B2E8A")}
 
 def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, color=c, italic=i, underline=None)
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
@@ -167,14 +168,14 @@ for i, (k, m, g) in enumerate(CODES):
 CODE_R1 = 9 + len(CODES)
 wb.defined_names["CodeList"] = DefinedName("CodeList", attr_text=f"SETTINGS!$J$10:$J${CODE_R1}")
 r = CODE_R1 + 2
-for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − A/L − MC).", "HALF A/L also works (counts 0.5 day leave).",
+for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − A/L − MC).", "Office & Training are counted but not in utilization.", "HALF A/L also works (counts 0.5 day leave).",
           "Days in month = all calendar days (weekends included)."]:
     put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
 # ================================================================== SCHEDULE 2027  (Jan..Dec side by side)
 js.sheet_view.zoomScale = 90
 js.sheet_properties.tabColor = NAVY
-KEYS = ["PROJ", "MOB", "AL", "MC"]
+KEYS = ["PROJ", "MOB", "AL", "MC", "OFF", "TRN"]
 R0 = 9; R1 = R0 + CAP - 1              # staff rows (row R0+i = SETTINGS row S0+i)
 MSTART, MEND = [], []
 col = 3
@@ -182,10 +183,10 @@ for m in range(12):
     nd = (datetime.date(YEAR + (m == 11), (m + 1) % 12 + 1, 1) - datetime.date(YEAR, m + 1, 1)).days
     MSTART.append(col); MEND.append(col + nd - 1); col += nd + 1        # +1 = gap column between months
 TOT0 = col                              # visible year totals
-TKEYS = ["WORK", "AL", "MC"]          # WORK = project + MOB/DEMOB
+TKEYS = ["WORK", "OFF", "TRN", "AL", "MC"]          # WORK = project + MOB/DEMOB
 TOT = {k: L(TOT0 + i) for i, k in enumerate(TKEYS)}
 HLP0 = TOT0 + len(TKEYS) + 1             # hidden per-month helper columns
-def HCOL(key, m): return L(HLP0 + m * 4 + KEYS.index(key))
+def HCOL(key, m): return L(HLP0 + m * len(KEYS) + KEYS.index(key))
 LASTC = TOT0 + len(TKEYS) - 1
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 34
@@ -194,7 +195,7 @@ for m in range(12):
     js.column_dimensions[L(MEND[m] + 1)].width = 2.5
 for k in TOT.values(): js.column_dimensions[k].width = 11
 js.column_dimensions[TOT["WORK"]].width = 20
-for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
+for c in range(HLP0, HLP0 + 12 * len(KEYS)): js.column_dimensions[L(c)].hidden = True
 band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
 for r in (3, 4, 5):          # light toolbar strip under the title, full width
     for c in range(1, LASTC + 1): js.cell(r, c).fill = FL(BG)
@@ -206,7 +207,7 @@ for m in range(12):
 jump(js, f"{L(16)}3", "TOTAL", f"'SCHEDULE 2027'!{TOT['WORK']}6", NAVY)
 js.row_dimensions[3].height = 16
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
-for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]):
+for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
 js.row_dimensions[4].height = 15
 # left header
@@ -239,7 +240,7 @@ for m in range(12):
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     grid = f"{c0}{R0}:{c1}{R1}"; tl = f"{c0}{R0}"
     dv.add(grid)
-    for pats, key in [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB")]:
+    for pats, key in [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
@@ -247,13 +248,15 @@ for m in range(12):
     # hidden per-month counts
     for i in range(CAP):
         r = R0 + i; rng = f"{c0}{r}:{c1}{r}"
-        P_, M_, A_, MC_ = (HCOL(x, m) for x in KEYS)
+        P_, M_, A_, MC_, O_, T_ = (HCOL(x, m) for x in KEYS)
+        js[f"{O_}{r}"] = f"={cnt(rng, ['OFFICE*', 'WFH*'])}"
+        js[f"{T_}{r}"] = f"={cnt(rng, ['TRAINING*', 'COURSE*'])}"
         js[f"{M_}{r}"] = f"={cnt(rng, ['MOB*', 'DEMOB*'])}"
         js[f"{A_}{r}"] = f"={cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")"
         js[f"{MC_}{r}"] = f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}"
-        js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
+        js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-{O_}{r}-{T_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
 # year totals (visible) + staff names
-for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "A/L", "MC"]):
+for key, lab in zip(TKEYS, ["WORK DAYS\n(Project + MOB/DEMOB)", "OFFICE", "TRAINING", "A/L", "MC"]):
     c = TOT[key]
     put(js, f"{c}6", lab, F(9, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
     js.merge_cells(f"{c}6:{c}8")
@@ -269,7 +272,7 @@ for i in range(CAP):
     put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
     put(js, f"{TOT['WORK']}{r}", "=" + "+".join(f"{HCOL(k_, m)}{r}" for m in range(12) for k_ in ("PROJ", "MOB")), F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
-    for key, colr, nf in (("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
+    for key, colr, nf in (("OFF", COL["OFF"][1], "0;-0;"), ("TRN", COL["TRN"][1], "0;-0;"), ("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
         put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, False, colr), zebra, C, nf, BOX)
 js.page_setup.orientation = "landscape"
 SCH = "'SCHEDULE 2027'!"
@@ -280,9 +283,9 @@ def MLINK(m): return f"{SCH}{L(MSTART[m])}6"
 sm.sheet_properties.tabColor = "15803D"
 sm.column_dimensions["A"].width = 5; sm.column_dimensions["B"].width = 38
 for j in range(12): sm.column_dimensions[L(3 + j)].width = 7
-for c, w in zip("OPQR", [14, 2, 8, 8]): sm.column_dimensions[c].width = w
-band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 18)
-heads = ["NO", "NAME"] + SHORT + ["TOTAL\nWORK DAYS\n(Project +\nMOB/DEMOB)", None, "A/L", "MC"]
+for c, w in zip("OPQRST", [14, 2, 9, 10, 8, 8]): sm.column_dimensions[c].width = w
+band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 20)
+heads = ["NO", "NAME"] + SHORT + ["TOTAL\nWORK DAYS\n(Project +\nMOB/DEMOB)", None, "OFFICE", "TRAINING /\nCOURSE", "A/L", "MC"]
 for i, h in enumerate(heads):
     if h is None: continue
     c = L(i + 1)
@@ -304,12 +307,12 @@ for i in range(CAP):
     for j in range(12):
         put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("FFF1E6"), C, "0;-0;", BOX)
-    for col, key in (("Q", "AL"), ("R", "MC")):
+    for col, key in (("Q", "OFF"), ("R", "TRN"), ("S", "AL"), ("T", "MC")):
         f = "=" + "+".join(SREF(key, j, i) for j in range(12))
-        put(sm, f"{col}{r}", f, F(9, False, COL["LEAVE"][1] if key == "AL" else COL["MC"][1]), zebra, C, "General;-General;" if key == "AL" else "0;-0;", BOX)
+        put(sm, f"{col}{r}", f, F(9, False, COL["LEAVE" if key == "AL" else key][1]), zebra, C, "General;-General;" if key == "AL" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
-for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
+for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S", "T"]:
     put(sm, f"{c}{RT}", f"=SUM({c}{RR0}:{c}{RT-1})", F(9, True, "FFFFFF"), FL(NAVY), C, "#,##0;-#,##0;-")
 sm.freeze_panes = f"C{RR0}"
 sm.conditional_formatting.add(f"B{RR0}:B{RT-1}", FormulaRule(formula=[f'SETTINGS!$D{S0}="OFFICE"'], fill=FL("FFF1A8")))
