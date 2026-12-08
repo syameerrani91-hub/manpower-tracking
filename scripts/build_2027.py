@@ -74,7 +74,7 @@ ORG, BLK, DARK = "E35205", "333333", "424242"   # Applus theme: black / orange /
 NAVY, SLATE, INK, MUTED, LINE, BG = BLK, DARK, "1F2937", "6B7280", "8C8C8C", "FFFFFF"
 ACCENT = BLK
 ORG_LT = "F58A4B"
-OFFDAY = "D4D4D4"   # weekend / public holiday column shade
+OFFDAY = "EBEBEB"   # weekend / public holiday column shade
 COL = {  # (fill, text)
     "JOB": ("C9EBD3", "14532D"), "MOB": ("E7E5E4", "44403C"), "REPORT": ("E5D9F5", "5B21B6"),
     "OFFICE": ("E5E7EB", "374151"), "TRAIN": ("FCEBB6", "78350F"), "LEAVE": ("F9D3C0", "9A3412"),
