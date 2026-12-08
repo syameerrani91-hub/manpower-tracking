@@ -305,47 +305,47 @@ wb.defined_names["RptMonth"] = DefinedName("RptMonth", attr_text='MATCH(UTILIZAT
 dvm = DataValidation(type="list", formula1='"JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"', allow_blank=False); ut.add_data_validation(dvm); dvm.add("D4")
 ut.row_dimensions[4].height = 22
 
-# monthly table
+# monthly table: only MONTH + UTILIZATION visible; workings in hidden helper columns T:Z
 M0 = 13
-section(ut, f"B{M0-1}", "MONTHLY UTILIZATION  (all staff)", 10)
-mh = ["MONTH", "DAYS IN\nMONTH", "HEAD-\nCOUNT", "AVAILABLE\nMAN-DAYS", "PROJECT\nMAN-DAYS", "MOB /\nDEMOB", "A/L + MC", "UTILIZATION", "vs TARGET"]
-for i, h in enumerate(mh):
-    put(ut, f"{L(2+i)}{M0}", h, F(8, True, "FFFFFF"), FL(NAVY), CW)
-ut.row_dimensions[M0].height = 30
-TYPE_RNG = f"SETTINGS!$D${S0}:$D${S1}"; NAME_RNG = f"SETTINGS!$B${S0}:$B${S1}"
+section(ut, f"B{M0-1}", "MONTHLY UTILIZATION", 4)
+put(ut, f"B{M0}", "MONTH", F(9, True, "FFFFFF"), FL(NAVY), CW)
+put(ut, f"C{M0}", "UTILIZATION", F(9, True, "FFFFFF"), FL(NAVY), CW); put(ut, f"D{M0}", None, fl=FL(NAVY)); ut.merge_cells(f"C{M0}:D{M0}")
+ut.row_dimensions[M0].height = 24
+HLP = ["DAYS", "HEADCOUNT", "AVAILABLE", "PROJECT", "MOB/DEMOB", "A/L+MC", "UTIL"]
+for i, h in enumerate(HLP): ut[f"{L(20+i)}{M0}"] = h
+NAME_RNG = f"SETTINGS!$B${S0}:$B${S1}"
 for j in range(12):
     r = M0 + 1 + j; R0 = BLOCK[j][1]; R1 = R0 + CAP - 1
     zebra = FL("F8FAFC") if j % 2 else None
     def blk(key): return f"{SCH}${SUMC[key]}${R0}:${SUMC[key]}${R1}"
-    c = put(ut, f"B{r}", SHORT[j], F(9, True, ACCENT), zebra, C, None, BOX)
+    c = put(ut, f"B{r}", SHORT[j], F(10, True, ACCENT), zebra, C, None, BOX)
     c.hyperlink = Hyperlink(ref=f"B{r}", location=f"{SCH}A{brow(j)}")
-    put(ut, f"C{r}", f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))", F(9), zebra, C, "0", BOX)
-    put(ut, f"D{r}", f'=COUNTIF({NAME_RNG},"?*")', F(9), zebra, C, "0", BOX)
-    put(ut, f"H{r}", f'=SUM({blk("AL")})+SUM({blk("MC")})', F(9, False, COL["LEAVE"][1]), zebra, C, 'General;-General;"-"', BOX)
-    put(ut, f"E{r}", f"=MAX(0,C{r}*D{r}-H{r})", F(9), zebra, C, "General", BOX)
-    put(ut, f"F{r}", f'=SUM({blk("PROJ")})', F(9, True, COL["JOB"][1]), zebra, C, "#,##0;-#,##0;-", BOX)
-    put(ut, f"G{r}", f'=SUM({blk("MOB")})', F(9), zebra, C, "#,##0;-#,##0;-", BOX)
-    put(ut, f"I{r}", f"=IF(E{r}=0,0,(F{r}+G{r})/E{r})", F(10, True), zebra, C, "0%", BOX)
-    put(ut, f"J{r}", f'=IF(F{r}+G{r}=0,"–",IF(I{r}>=Target,"▲ On target",IF(I{r}>=Target-0.15,"● Near","▼ Below")))', F(8, True), zebra, C, None, BOX)
+    ut[f"T{r}"] = f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))"
+    ut[f"U{r}"] = f'=COUNTIF({NAME_RNG},"?*")'
+    ut[f"Y{r}"] = f'=SUM({blk("AL")})+SUM({blk("MC")})'
+    ut[f"V{r}"] = f"=MAX(0,T{r}*U{r}-Y{r})"
+    ut[f"W{r}"] = f'=SUM({blk("PROJ")})'
+    ut[f"X{r}"] = f'=SUM({blk("MOB")})'
+    ut[f"Z{r}"] = f"=IF(V{r}=0,0,(W{r}+X{r})/V{r})"
+    put(ut, f"C{r}", f"=Z{r}", F(11, True), zebra, C, "0%", BOX); put(ut, f"D{r}", None, fl=zebra, bd=BOX)
+    ut.merge_cells(f"C{r}:D{r}"); ut.row_dimensions[r].height = 20
 MT = M0 + 13
-put(ut, f"B{MT}", "YEAR", F(9, True, "FFFFFF"), FL(NAVY), C)
-put(ut, f"C{MT}", f"=SUM(C{M0+1}:C{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
-put(ut, f"D{MT}", f"=D{M0+12}", F(9, True, "FFFFFF"), FL(NAVY), C, "0")
-for c in "EFGH": put(ut, f"{c}{MT}", f"=SUM({c}{M0+1}:{c}{M0+12})", F(9, True, "FFFFFF"), FL(NAVY), C, 'General;-General;"-"')
-put(ut, f"I{MT}", f"=IF(E{MT}=0,0,(F{MT}+G{MT})/E{MT})", F(10, True, "FFFFFF"), FL(NAVY), C, "0%")
-put(ut, f"J{MT}", None, fl=FL(NAVY))
+put(ut, f"B{MT}", "YEAR", F(10, True, "FFFFFF"), FL(NAVY), C)
+for c in "TUVWXY": ut[f"{c}{MT}"] = f"=SUM({c}{M0+1}:{c}{M0+12})"
+put(ut, f"C{MT}", f"=IF(V{MT}=0,0,(W{MT}+X{MT})/V{MT})", F(11, True, "FFFFFF"), FL(NAVY), C, "0%")
+put(ut, f"D{MT}", None, fl=FL(NAVY)); ut.merge_cells(f"C{MT}:D{MT}"); ut.row_dimensions[MT].height = 22
+for c in "TUVWXYZ": ut.column_dimensions[c].hidden = True
 ucf = ut.conditional_formatting
-ucf.add(f"I{M0+1}:I{M0+12}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
-for txt, col in (("▲", "15803D"), ("●", "B45309"), ("▼", "B42318")):
-    ucf.add(f"J{M0+1}:J{M0+12}", FormulaRule(formula=[f'LEFT(J{M0+1},1)="{txt}"'], font=Font(color="FF" + col, bold=True)))
+ucf.add(f"C{M0+1}:C{M0+12}", FormulaRule(formula=[f"AND(C{M0+1}>0,C{M0+1}>=Target)"], font=Font(color="FF15803D", bold=True)))
+ucf.add(f"C{M0+1}:C{M0+12}", FormulaRule(formula=[f"AND(C{M0+1}>0,C{M0+1}<Target)"], font=Font(color="FFB42318", bold=True)))
 
-# KPI cards (row 6-9), YTD up to RptMonth
+# KPI cards (row 6-9)
 yrng = lambda c: f"SUMPRODUCT(({c}{M0+1}:{c}{M0+12})*(ROW({c}{M0+1}:{c}{M0+12})-{M0}<=RptMonth))"
 mi = lambda c: f"INDEX({c}{M0+1}:{c}{M0+12},RptMonth)"
-kpis = [("MONTH UTILIZATION", f"=IF({mi('E')}=0,0,({mi('F')}+{mi('G')})/{mi('E')})", "0%"),
-        ("YTD UTILIZATION", f"=IF({yrng('E')}=0,0,({yrng('F')}+{yrng('G')})/{yrng('E')})", "0%"),
-        ("WORK MAN-DAYS (MONTH)", f"={mi('F')}+{mi('G')}", "#,##0"),
-        ("A/L + MC (MONTH)", f"={mi('H')}", "General")]
+kpis = [("MONTH UTILIZATION", f"=IF({mi('V')}=0,0,({mi('W')}+{mi('X')})/{mi('V')})", "0%"),
+        ("YTD UTILIZATION", f"=IF({yrng('V')}=0,0,({yrng('W')}+{yrng('X')})/{yrng('V')})", "0%"),
+        ("WORK MAN-DAYS (MONTH)", f"={mi('W')}+{mi('X')}", "#,##0"),
+        ("A/L + MC (MONTH)", f"={mi('Y')}", "General")]
 for i, (lab, fm, nf) in enumerate(kpis):
     a, b = L(2 + i * 2), L(3 + i * 2)
     for rr in (6, 7, 8):
@@ -359,7 +359,7 @@ put(ut, "B9", '="Month: "&D4&"   ·   YTD: JAN – "&D4&"   ·   Target "&TEXT(T
 ucf.add("B7:E8", FormulaRule(formula=["B$7>=Target"], font=Font(color="FF15803D", bold=True)))
 ucf.add("B7:E8", FormulaRule(formula=["AND(B$7>0,B$7<Target)"], font=Font(color="FFB42318", bold=True)))
 
-# per-staff YTD table
+# per-staff table (selected month)
 P0 = 6
 section(ut, "L4", "UTILIZATION BY STAFF  (selected month)", 18)
 for i, h in enumerate(["NO", "NAME", "TYPE", "WORK\nDAYS", "A/L +\nMC", "AVAILABLE\nDAYS", "UTILIZATION"]):
@@ -375,38 +375,28 @@ for i in range(CAP):
     leave = "CHOOSE(RptMonth," + ",".join(f"{SCH}{SUMC['AL']}{BLOCK[j][1] + i}+{SCH}{SUMC['MC']}{BLOCK[j][1] + i}" for j in range(12)) + ")"
     put(ut, f"O{r}", f'=IF(M{r}="","",{site})', F(9, True, COL["JOB"][1]), zebra, C, "0", BOX)
     put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "General", BOX)
-    put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,INDEX($C${M0+1}:$C${M0+12},RptMonth)-P{r}))', F(9), zebra, C, "General", BOX)
+    put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,INDEX($T${M0+1}:$T${M0+12},RptMonth)-P{r}))', F(9), zebra, C, "General", BOX)
     put(ut, f"R{r}", f'=IF(M{r}="","",IF(Q{r}=0,0,O{r}/Q{r}))', F(9, True), zebra, C, "0%", BOX)
 PE = P0 + CAP
 ucf.add(f"R{P0+1}:R{PE}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color="5B8DEF", showValue=True))
 
-# combo chart: site man-days (columns) + utilization (line)
-bar = BarChart(); bar.type = "col"; bar.grouping = "stacked"; bar.overlap = 100
-bar.add_data(Reference(ut, min_col=6, max_col=7, min_row=M0, max_row=M0 + 12), titles_from_data=True)
-bar.set_categories(Reference(ut, min_col=2, min_row=M0 + 1, max_row=M0 + 12))
-bar.series[0].graphicalProperties.solidFill = "1F2A44"; bar.series[0].graphicalProperties.line.noFill = True
-bar.series[0].tx = None
+# chart: utilization by month
 from openpyxl.chart.series import SeriesLabel
-bar.series[0].tx = SeriesLabel(v="Project man-days"); bar.series[1].tx = SeriesLabel(v="MOB / DEMOB")
-bar.series[1].graphicalProperties.solidFill = "9DB4D9"; bar.series[1].graphicalProperties.line.noFill = True
-bar.gapWidth = 70
-bar.y_axis.title = "Man-days"; bar.y_axis.majorGridlines = None
-line = LineChart()
-line.add_data(Reference(ut, min_col=9, min_row=M0, max_row=M0 + 12), titles_from_data=True)
-line.series[0].tx = SeriesLabel(v="Utilization %")
-line.series[0].graphicalProperties.line.solidFill = "F59E0B"; line.series[0].graphicalProperties.line.width = 28000
-line.series[0].marker.symbol = "circle"; line.series[0].marker.size = 6
-line.series[0].marker.graphicalProperties.solidFill = "F59E0B"; line.series[0].marker.graphicalProperties.line.solidFill = "F59E0B"
-line.y_axis.axId = 200; line.y_axis.title = "Utilization"; line.y_axis.number_format = "0%"
-line.y_axis.crosses = "max"; line.y_axis.majorGridlines = None
-line.y_axis.scaling.min = 0; line.y_axis.scaling.max = 1.2
-bar += line
-bar.title = "Monthly man-days & utilization"; bar.title.overlay = False
-bar.legend.position = "b"; bar.legend.overlay = False
+bar = BarChart(); bar.type = "col"
+bar.add_data(Reference(ut, min_col=3, min_row=M0 + 1, max_row=M0 + 12), titles_from_data=False)
+bar.set_categories(Reference(ut, min_col=2, min_row=M0 + 1, max_row=M0 + 12))
+bar.series[0].tx = SeriesLabel(v="Utilization")
+bar.series[0].graphicalProperties.solidFill = "2F6FB2"; bar.series[0].graphicalProperties.line.noFill = True
+bar.dataLabels = DataLabelList(); bar.dataLabels.showVal = True; bar.dataLabels.numFmt = "0%"
+bar.dataLabels.showSerName = False; bar.dataLabels.showCatName = False; bar.dataLabels.showLegendKey = False; bar.dataLabels.showPercent = False
+bar.gapWidth = 60
+bar.y_axis.number_format = "0%"; bar.y_axis.scaling.min = 0; bar.y_axis.majorGridlines = None
+bar.title = "Utilization by month"; bar.title.overlay = False
+bar.legend = None
 bar.roundedCorners = False
-bar.x_axis.delete = False; bar.y_axis.delete = False; line.y_axis.delete = False
-bar.height = 8.5; bar.width = 19.5
-ut.add_chart(bar, f"B{MT+2}")
+bar.x_axis.delete = False; bar.y_axis.delete = False
+bar.height = 8.2; bar.width = 12.8
+ut.add_chart(bar, f"E{M0-1}")
 ut.freeze_panes = "A5"
 for ws_ in (ut, sm, st):
     ws_.page_setup.orientation = "landscape"; ws_.page_setup.fitToWidth = 1; ws_.page_setup.fitToHeight = 0
