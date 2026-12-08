@@ -164,91 +164,97 @@ for t in ["Utilization = (project + MOB/DEMOB days)", "   ÷ (days in month − 
           "Days in month = all calendar days (weekends included)."]:
     put(st, f"J{r}", t, F(8, False, MUTED, True)); r += 1
 
-# ================================================================== SCHEDULE 2027
+# ================================================================== SCHEDULE 2027  (Jan..Dec side by side)
 js.sheet_view.zoomScale = 90
 js.sheet_properties.tabColor = ACCENT
-DC0, DC1 = 3, 33
-D0, D1 = L(DC0), L(DC1)
-SUMC = {k: L(DC1 + 2 + i) for i, k in enumerate(["PROJ", "MOB", "AL", "MC"])}   # AI..AL
-LASTC = DC1 + 5
-js.column_dimensions["A"].width = 5
-js.column_dimensions["B"].width = 36
-for c in range(DC0, DC1 + 1): js.column_dimensions[L(c)].width = 11
-js.column_dimensions[L(DC1 + 1)].width = 1.5
-for k in SUMC.values(): js.column_dimensions[k].width = 8.5
-band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", LASTC)
-# month navigation (row 3) + legend (row 4)
-put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
-BH = CAP + 3
-B0 = 6
-def brow(m): return B0 + m * BH
+KEYS = ["PROJ", "MOB", "AL", "MC"]
+R0 = 9; R1 = R0 + CAP - 1              # staff rows (row R0+i = SETTINGS row S0+i)
+MSTART, MEND = [], []
+col = 3
 for m in range(12):
-    jump(js, f"{L(DC0 + m)}3", SHORT[m], f"'SCHEDULE 2027'!A{brow(m)}")
+    nd = (datetime.date(YEAR + (m == 11), (m + 1) % 12 + 1, 1) - datetime.date(YEAR, m + 1, 1)).days
+    MSTART.append(col); MEND.append(col + nd - 1); col += nd + 1        # +1 = gap column between months
+TOT0 = col                              # visible year totals
+TOT = {k: L(TOT0 + i) for i, k in enumerate(KEYS)}
+HLP0 = TOT0 + len(KEYS) + 1             # hidden per-month helper columns
+def HCOL(key, m): return L(HLP0 + m * 4 + KEYS.index(key))
+LASTC = TOT0 + len(KEYS) - 1
+js.column_dimensions["A"].width = 5
+js.column_dimensions["B"].width = 34
+for m in range(12):
+    for c in range(MSTART[m], MEND[m] + 1): js.column_dimensions[L(c)].width = 11
+    js.column_dimensions[L(MEND[m] + 1)].width = 1.5
+for k in TOT.values(): js.column_dimensions[k].width = 9
+for c in range(HLP0, HLP0 + 48): js.column_dimensions[L(c)].hidden = True
+band(js, f"MANPOWER SCHEDULE {YEAR}", "Pick MOB / DEMOB / A/L / MC from the drop-down, or type the project no. Blank = available.", 40)
+put(js, "B3", "Go to month  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
+for m in range(12):
+    jump(js, f"{L(3 + m)}3", SHORT[m], f"'SCHEDULE 2027'!{L(MSTART[m])}6")
+jump(js, f"{L(16)}3", "TOTAL", f"'SCHEDULE 2027'!{TOT['PROJ']}6", NAVY)
 js.row_dimensions[3].height = 20
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
-chips = [("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]
-for j, (t, k) in enumerate(chips):
-    put(js, f"{L(DC0 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
+for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("A/L", "LEAVE"), ("MC", "MC")]):
+    put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
 js.row_dimensions[4].height = 18; js.row_dimensions[5].height = 8
-js.freeze_panes = "C5"
+# left header
+put(js, "A6", None, fl=FL(NAVY)); put(js, "B6", None, fl=FL(NAVY))
+put(js, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(js, "B7", "NAME", F(9, True, "FFFFFF"), FL(NAVY), LT)
+put(js, "A8", None, fl=FL(SLATE)); put(js, "B8", None, fl=FL(SLATE))
+js.row_dimensions[6].height = 24; js.row_dimensions[7].height = 22; js.row_dimensions[8].height = 15
+js.freeze_panes = f"C{R0}"
 
 dv = DataValidation(type="list", formula1="=CodeList", allow_blank=True, showErrorMessage=False)
 js.add_data_validation(dv)
 def cnt(rng, pats): return "+".join(f'COUNTIF({rng},"{p}")' for p in pats)
 LEAVE = ["A/L*", "C/L*", "U/L*", "P/L*", "M/L*", "B/L*", "S/L*", "MC", "MC *", "H/L*"]
-BLOCK = []
+cf = js.conditional_formatting
 for m in range(12):
-    T = brow(m); k = m + 1
-    ndays = (datetime.date(YEAR + (k == 12), k % 12 + 1, 1) - datetime.date(YEAR, k, 1)).days
-    put(js, f"A{T}", None, fl=FL(NAVY)); put(js, f"A{T+1}", "NO", F(8, True, "C9D2E3"), FL(SLATE), C)
-    put(js, f"B{T}", f'="{MONTHS[m]} "&Tahun', F(13, True, "FFFFFF"), FL(NAVY), LT)
-    put(js, f"B{T+1}", f'="Days in month: "&DAY(EOMONTH(DATE(Tahun,{k},1),0))', F(8, False, "C9D2E3"), FL(SLATE), LT)
-    js.row_dimensions[T].height = 26; js.row_dimensions[T + 1].height = 15
-    R0 = T + 2; R1 = R0 + CAP - 1
-    BLOCK.append((m, R0))
-    for d in range(1, 32):
-        col = DC0 + d - 1; c = L(col)
-        date = datetime.date(YEAR, k, d) if d <= ndays else None
-        top, sub = (NAVY, SLATE) if date else ("8A94A6", "8A94A6")
-        put(js, f"{c}{T}", f"=IF({d}<=DAY(EOMONTH(DATE(Tahun,{k},1),0)),DATE(Tahun,{k},{d}),0)", F(11, True, "FFFFFF"), FL(top), C, "d;;", HB)
-        put(js, f"{c}{T+1}", f'=IF({c}{T}=0,"",CHOOSE(WEEKDAY({c}{T},2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun"))',
-            F(8, False, "E5E9F0"), FL(sub), C, None, HB)
-        body = "8A94A6" if date is None else None
+    k = m + 1; c0, c1 = L(MSTART[m]), L(MEND[m])
+    put(js, f"{c0}6", f'="{MONTHS[m]} "&Tahun', F(12, True, "FFFFFF"), FL(NAVY), Alignment(horizontal="left", vertical="center", indent=1))
+    for c in range(MSTART[m] + 1, MEND[m] + 1): js.cell(6, c).fill = FL(NAVY)
+    js.merge_cells(f"{c0}6:{c1}6")
+    for d, cc in enumerate(range(MSTART[m], MEND[m] + 1), start=1):
+        c = L(cc)
+        put(js, f"{c}7", f"=DATE(Tahun,{k},{d})", F(11, True, "FFFFFF"), FL(NAVY), C, "d", HB)
+        put(js, f"{c}8", f'=CHOOSE(WEEKDAY({c}7,2),"Mon","Tue","Wed","Thu","Fri","Sat","Sun")', F(8, False, "E5E9F0"), FL(SLATE), C, None, HB)
         for r in range(R0, R1 + 1):
-            cell = js.cell(r, col)
+            cell = js.cell(r, cc)
             cell.font = F(9); cell.border = BOX
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            if body: cell.fill = FL(body)
-    for key, lab in zip(["PROJ", "MOB", "AL", "MC"], ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
-        col = SUMC[key]
-        put(js, f"{col}{T}", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{col}{T+1}", None, fl=FL(NAVY))
-        js.merge_cells(f"{col}{T}:{col}{T+1}")
-    for i in range(CAP):
-        r = R0 + i; s = S0 + i
-        js.row_dimensions[r].height = 30
-        zebra = FL("F8FAFC") if i % 2 else None
-        put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
-        put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
-        rng = f"{D0}{r}:{D1}{r}"
-        P_, M_, A_, MC_ = (SUMC[x] for x in ["PROJ", "MOB", "AL", "MC"])
-        put(js, f"{M_}{r}", f"={cnt(rng, ['MOB*', 'DEMOB*'])}", F(9, False, COL["MOB"][1]), zebra, C, "0;-0;", BOX)
-        put(js, f"{A_}{r}", f"={cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")", F(9, False, COL["LEAVE"][1]), zebra, C, "General;-General;", BOX)
-        put(js, f"{MC_}{r}", f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}", F(9, False, COL["MC"][1]), zebra, C, "0;-0;", BOX)
-        put(js, f"{P_}{r}", f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))", F(9, True, COL["JOB"][1]), zebra, C, "0;-0;", BOX)
-    # entries coloured by code (overrides the weekend / holiday column fill)
-    grid = f"{D0}{R0}:{D1}{R1}"; tl = f"{D0}{R0}"
+    grid = f"{c0}{R0}:{c1}{R1}"; tl = f"{c0}{R0}"
     dv.add(grid)
-    cf = js.conditional_formatting
-    rules = [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB")]
-    for pats, key in rules:
+    for pats, key in [(["MC", "S/L", "H/L"], "MC"), (["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB")]:
         cond = "OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")"
         cf.add(grid, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cf.add(grid, FormulaRule(formula=[f'{tl}<>""'], fill=FL(COL["JOB"][0]), font=Font(color="FF" + COL["JOB"][1], bold=True), stopIfTrue=True))
-    hdr = f"{D0}{T}:{D1}{T+1}"
-    cf.add(hdr, FormulaRule(formula=[f"{D0}${T}=TODAY()"], fill=FL("F59E0B"), font=Font(color="FF000000", bold=True)))
-js.page_setup.orientation = "landscape"; js.page_setup.fitToWidth = 1; js.page_setup.fitToHeight = 0
-js.sheet_properties.pageSetUpPr.fitToPage = True
+    cf.add(f"{c0}7:{c1}8", FormulaRule(formula=[f"{c0}$7=TODAY()"], fill=FL("F59E0B"), font=Font(color="FF000000", bold=True)))
+    # hidden per-month counts
+    for i in range(CAP):
+        r = R0 + i; rng = f"{c0}{r}:{c1}{r}"
+        P_, M_, A_, MC_ = (HCOL(x, m) for x in KEYS)
+        js[f"{M_}{r}"] = f"={cnt(rng, ['MOB*', 'DEMOB*'])}"
+        js[f"{A_}{r}"] = f"={cnt(rng, ['A/L*', 'C/L*', 'U/L*', 'P/L*', 'M/L*', 'B/L*'])}+0.5*COUNTIF({rng},\"HALF*\")"
+        js[f"{MC_}{r}"] = f"={cnt(rng, ['MC', 'MC *', 'S/L*', 'H/L*'])}"
+        js[f"{P_}{r}"] = f"=MAX(0,COUNTA({rng})-{M_}{r}-({cnt(rng, LEAVE + ['HALF*'])}))"
+# year totals (visible) + staff names
+for key, lab in zip(KEYS, ["Project\nDays", "MOB /\nDEMOB", "A/L", "MC"]):
+    c = TOT[key]
+    put(js, f"{c}6", lab, F(8, True, "FFFFFF"), FL(NAVY), CW); put(js, f"{c}7", None, fl=FL(NAVY)); put(js, f"{c}8", None, fl=FL(NAVY))
+    js.merge_cells(f"{c}6:{c}8")
+put(js, f"{TOT['PROJ']}5", "YEAR TOTAL", F(8, True, MUTED), al=C); js.merge_cells(f"{TOT['PROJ']}5:{TOT['MC']}5")
+js.row_dimensions[5].height = 14
+for i in range(CAP):
+    r = R0 + i; s = S0 + i
+    js.row_dimensions[r].height = 30
+    zebra = FL("F8FAFC") if i % 2 else None
+    put(js, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
+    put(js, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9, True), zebra, NAME_AL, None, BOX)
+    for key, colr, nf in (("PROJ", COL["JOB"][1], "0;-0;"), ("MOB", COL["MOB"][1], "0;-0;"), ("AL", COL["LEAVE"][1], "General;-General;"), ("MC", COL["MC"][1], "0;-0;")):
+        put(js, f"{TOT[key]}{r}", "=" + "+".join(f"{HCOL(key, m)}{r}" for m in range(12)), F(9, key == "PROJ", colr), zebra, C, nf, BOX)
+js.page_setup.orientation = "landscape"
 SCH = "'SCHEDULE 2027'!"
+def SREF(key, m, i): return f"{SCH}{HCOL(key, m)}{R0 + i}"
+def MLINK(m): return f"{SCH}{L(MSTART[m])}6"
 
 # ================================================================== SUMMARY (per staff, per month)
 sm.sheet_properties.tabColor = "15803D"
@@ -262,7 +268,7 @@ for i, h in enumerate(heads):
     c = L(i + 1)
     put(sm, f"{c}4", h, F(9, True, "FFFFFF"), FL(NAVY), CW)
     if 2 <= i < 14:
-        sm[f"{c}4"].hyperlink = Hyperlink(ref=f"{c}4", location=f"{SCH}A{brow(i-2)}")
+        sm[f"{c}4"].hyperlink = Hyperlink(ref=f"{c}4", location=MLINK(i-2))
 sm.row_dimensions[4].height = 42
 put(sm, "B5", "Days in month", F(8, False, MUTED, True), FL(BG), LT)
 put(sm, "A5", None, fl=FL(BG))
@@ -275,10 +281,10 @@ for i in range(CAP):
     put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), zebra, NAME_AL, None, BOX)
     for j in range(12):
-        put(sm, f"{L(3+j)}{r}", f"={SCH}{SUMC['PROJ']}{BLOCK[j][1] + i}+{SCH}{SUMC['MOB']}{BLOCK[j][1] + i}", F(9), zebra, C, "0;-0;", BOX)
+        put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("EEF2F7"), C, "0;-0;", BOX)
     for col, key in (("Q", "PROJ"), ("R", "MOB"), ("S", "AL"), ("T", "MC")):
-        f = "=" + "+".join(f"{SCH}{SUMC[key]}{BLOCK[j][1] + i}" for j in range(12))
+        f = f"={SCH}{TOT[key]}{R0 + i}"
         put(sm, f"{col}{r}", f, F(9, col == "Q", COL["LEAVE"][1] if col in "ST" else INK), zebra, C, "General;-General;" if col == "S" else "0;-0;", BOX)
 RT = RR0 + CAP
 put(sm, f"A{RT}", None, fl=FL(NAVY)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(NAVY), LT)
@@ -315,11 +321,11 @@ HLP = ["DAYS", "HEADCOUNT", "AVAILABLE", "PROJECT", "MOB/DEMOB", "A/L+MC", "UTIL
 for i, h in enumerate(HLP): ut[f"{L(20+i)}{M0}"] = h
 NAME_RNG = f"SETTINGS!$B${S0}:$B${S1}"
 for j in range(12):
-    r = M0 + 1 + j; R0 = BLOCK[j][1]; R1 = R0 + CAP - 1
+    r = M0 + 1 + j
     zebra = FL("F8FAFC") if j % 2 else None
-    def blk(key): return f"{SCH}${SUMC[key]}${R0}:${SUMC[key]}${R1}"
+    def blk(key): return f"{SCH}${HCOL(key, j)}${R0}:${HCOL(key, j)}${R1}"
     c = put(ut, f"B{r}", SHORT[j], F(10, True, ACCENT), zebra, C, None, BOX)
-    c.hyperlink = Hyperlink(ref=f"B{r}", location=f"{SCH}A{brow(j)}")
+    c.hyperlink = Hyperlink(ref=f"B{r}", location=MLINK(j))
     ut[f"T{r}"] = f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))"
     ut[f"U{r}"] = f'=COUNTIF({NAME_RNG},"?*")'
     ut[f"Y{r}"] = f'=SUM({blk("AL")})+SUM({blk("MC")})'
@@ -371,8 +377,8 @@ for i in range(CAP):
     put(ut, f"L{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), zebra, C, None, BOX)
     put(ut, f"M{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s})', F(9), zebra, NAME_AL, None, BOX)
     put(ut, f"N{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!D{s})', F(8, False, MUTED), zebra, C, None, BOX)
-    site = "CHOOSE(RptMonth," + ",".join(f"{SCH}{SUMC['PROJ']}{BLOCK[j][1] + i}+{SCH}{SUMC['MOB']}{BLOCK[j][1] + i}" for j in range(12)) + ")"
-    leave = "CHOOSE(RptMonth," + ",".join(f"{SCH}{SUMC['AL']}{BLOCK[j][1] + i}+{SCH}{SUMC['MC']}{BLOCK[j][1] + i}" for j in range(12)) + ")"
+    site = "CHOOSE(RptMonth," + ",".join(f"{SREF('PROJ', j, i)}+{SREF('MOB', j, i)}" for j in range(12)) + ")"
+    leave = "CHOOSE(RptMonth," + ",".join(f"{SREF('AL', j, i)}+{SREF('MC', j, i)}" for j in range(12)) + ")"
     put(ut, f"O{r}", f'=IF(M{r}="","",{site})', F(9, True, COL["JOB"][1]), zebra, C, "0", BOX)
     put(ut, f"P{r}", f'=IF(M{r}="","",{leave})', F(9, False, COL["LEAVE"][1]), zebra, C, "General", BOX)
     put(ut, f"Q{r}", f'=IF(M{r}="","",MAX(0,INDEX($T${M0+1}:$T${M0+12},RptMonth)-P{r}))', F(9), zebra, C, "General", BOX)
