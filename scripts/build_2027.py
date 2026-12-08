@@ -661,7 +661,7 @@ tl_.series[0].tx = SeriesLabel(v="Target"); tl_.series[0].graphicalProperties.li
 tl_.series[0].graphicalProperties.line.dashStyle = "dash"; tl_.series[0].graphicalProperties.line.width = 19050; tl_.series[0].smooth = False
 c1 += tl_
 c1.title = "Full-timer utilization vs target"; c1.title.overlay = False
-c1.legend.position = "b"; c1.x_axis.delete = False; c1.y_axis.delete = False
+c1.legend.position = "t"; c1.legend.overlay = False; c1.x_axis.delete = False; c1.y_axis.delete = False
 c1.height = 7.8; c1.width = 14.2
 c1.visible_cells_only = False   # data lives in hidden columns
 db.add_chart(c1, "B21")
@@ -674,7 +674,7 @@ c2.series[0].graphicalProperties.solidFill = ORG; c2.series[1].graphicalProperti
 for s_ in c2.series: s_.graphicalProperties.line.noFill = True
 c2.gapWidth = 50; c2.overlap = -10; c2.y_axis.majorGridlines = None; c2.y_axis.scaling.min = 0
 c2.title = "Full-timer man-days by month"; c2.title.overlay = False
-c2.legend.position = "b"; c2.x_axis.delete = False; c2.y_axis.delete = False
+c2.legend.position = "t"; c2.legend.overlay = False; c2.x_axis.delete = False; c2.y_axis.delete = False
 c2.height = 7.8; c2.width = 14.2
 c2.visible_cells_only = False
 db.add_chart(c2, "H21")
