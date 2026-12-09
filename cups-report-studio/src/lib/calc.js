@@ -52,11 +52,12 @@ export const isRestrictedText = (s) => /restrict|cannot be done|not accessible|n
 export const DEFAULT_CRITERIA = {
   name: 'Client agreed criteria (AM-P-25-043 reference)',
   bands: [
-    { label: 'Minor', min: 0, max: 30, minInc: true, maxInc: false, fill: '#D9E1F2', text: '#000000' },
-    { label: 'Major', min: 31, max: 50, minInc: true, maxInc: true, fill: '#FFF2CC', text: '#000000' },
-    { label: 'Severe', min: 51, max: 100, minInc: true, maxInc: true, fill: '#FF6600', text: '#000000' },
+    { label: 'Minor', min: 0, max: 30, minInc: true, maxInc: false, fill: '#D9E1F2', text: '#000000', meaning: 'Light, localised metal loss', action: 'Continue monitoring at next scheduled inspection' },
+    { label: 'Major', min: 31, max: 50, minInc: true, maxInc: true, fill: '#FFF2CC', text: '#000000', meaning: 'Moderate metal loss', action: 'Further assessment recommended - client to decide' },
+    { label: 'Severe', min: 51, max: 100, minInc: true, maxInc: true, fill: '#FF6600', text: '#000000', meaning: 'Significant metal loss', action: 'Priority follow-up recommended - client to decide' },
   ],
   restrictedFill: '#FDE2E1',
+  restrictedAction: 'Re-inspect when access is available, or use an alternative method',
   restrictedText: '#FF0000',
   calcTolerance: 2, // percentage points allowed between reported and calculated wall loss
   compareTolerance: 5, // percentage points allowed between preliminary and final wall loss

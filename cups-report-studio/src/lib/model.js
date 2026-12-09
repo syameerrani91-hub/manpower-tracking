@@ -127,7 +127,7 @@ export function newProject() {
     files: [],
     text: { pr: JSON.parse(JSON.stringify(DEFAULT_PR_TEXT)), fr: JSON.parse(JSON.stringify(DEFAULT_FR_TEXT)) },
     sections: { pr: { hidden: ['summary'] }, fr: { hidden: [] } },
-    options: { frRestrictedLast: true, frScanOnOwnPage: true },
+    options: { frRestrictedLast: true, frScanOnOwnPage: true, template: 'modern' },
     generated: [],
   };
 }

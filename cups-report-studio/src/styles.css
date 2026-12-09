@@ -183,3 +183,4 @@ input.req { border-color: var(--red); background: #fff8f8; }
 .toast-error { background: var(--red); }
 
 @media (max-width: 1200px) { .photo-layout { grid-template-columns: 200px 1fr; } .pl-lib { grid-column: 1 / -1; position: static; } .studio { grid-template-columns: 1fr; } .studio-edit { max-height: none; } }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }

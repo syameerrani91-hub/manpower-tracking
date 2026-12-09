@@ -116,6 +116,14 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
       </div>
       <div className="studio">
         <div className="studio-edit">
+          <Card title="Report style">
+            <div className="seg">
+              {[['modern', 'Modern (client-friendly)'], ['classic', 'Classic (Velosi standard)']].map(([k, l]) => (
+                <button key={k} className={`btn small ${(p.options.template || 'modern') === k ? 'primary' : 'ghost'}`} onClick={() => update((d) => { d.options.template = k; })}>{l}</button>
+              ))}
+            </div>
+            <p className="muted small">Modern adds a results dashboard, key findings, plain-language legend and per-support summary banners. Classic matches the original layout.</p>
+          </Card>
           <Card title="Sections">
             {sections.map((s) => <label key={s.key} className="chk"><input type="checkbox" checked={!hidden.has(s.key)} onChange={() => toggle(s.key)} /> {s.label}</label>)}
             {type === 'FR' && (

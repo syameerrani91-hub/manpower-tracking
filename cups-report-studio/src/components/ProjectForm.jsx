@@ -108,7 +108,7 @@ function CriteriaEditor({ p, update }) {
   return (
     <Card title="Acceptance criteria (client agreed)" actions={<button className="btn small" onClick={() => update((d) => { d.criteria = { ...structuredClone(DEFAULT_CRITERIA) }; })}>Reset to reference criteria</button>}>
       <table className="tbl criteria">
-        <thead><tr><th>Classification</th><th>From (%)</th><th>Incl.</th><th>To (%)</th><th>Incl.</th><th>Report colour</th><th>Legend text</th><th /></tr></thead>
+        <thead><tr><th>Classification</th><th>From (%)</th><th>Incl.</th><th>To (%)</th><th>Incl.</th><th>Report colour</th><th>Legend text</th><th>What it means (client)</th><th>Recommended action</th><th /></tr></thead>
         <tbody>
           {c.bands.map((b, i) => (
             <tr key={i}>
@@ -119,6 +119,8 @@ function CriteriaEditor({ p, update }) {
               <td><input type="checkbox" checked={b.maxInc} onChange={(e) => setBand(i, 'maxInc', e.target.checked)} /></td>
               <td><input type="color" value={b.fill} onChange={(e) => setBand(i, 'fill', e.target.value)} /></td>
               <td><span className="legend-chip" style={{ background: b.fill }}>{describeBand(b)} Wall Loss</span></td>
+              <td><Text value={b.meaning || ''} onChange={(v) => setBand(i, 'meaning', v)} /></td>
+              <td><Text value={b.action || ''} onChange={(v) => setBand(i, 'action', v)} /></td>
               <td><button className="btn tiny ghost" onClick={() => update((d) => { d.criteria.bands.splice(i, 1); })}>✕</button></td>
             </tr>
           ))}
@@ -128,6 +130,7 @@ function CriteriaEditor({ p, update }) {
         <button className="btn small" onClick={() => update((d) => { d.criteria.bands.push({ label: 'New', min: 0, max: 0, minInc: true, maxInc: true, fill: '#EEEEEE', text: '#000000' }); })}>+ Add band</button>
         <Field label="Calculation tolerance (pp)"><Text type="number" value={c.calcTolerance} onChange={(v) => update((d) => { d.criteria.calcTolerance = num(v); })} /></Field>
         <Field label="PR vs FR tolerance (pp)"><Text type="number" value={c.compareTolerance} onChange={(v) => update((d) => { d.criteria.compareTolerance = num(v); })} /></Field>
+        <Field label="Action for restricted access"><Text value={c.restrictedAction ?? DEFAULT_CRITERIA.restrictedAction} onChange={(v) => update((d) => { d.criteria.restrictedAction = v; })} /></Field>
       </div>
       {gaps.length > 0 && (
         <div className="notice warn mt">
