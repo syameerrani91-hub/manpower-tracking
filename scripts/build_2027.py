@@ -193,7 +193,7 @@ st.column_dimensions["J"].hidden = True; st.column_dimensions["K"].hidden = True
 
 # project list: one row per project; the day drop-down = status codes + projects, most recently used first
 # (projects not used yet sit at the top, so a new job is easy to find and old ones sink without closing them)
-NPROJ = 60
+NPROJ = 200
 PJ0, PJ1 = 9, 9 + NPROJ - 1
 for k, w in {"L": 3, "M": 16, "N": 38, "O": 11}.items(): st.column_dimensions[k].width = w
 section(st, "M7", "PROJECT LIST", 15)
