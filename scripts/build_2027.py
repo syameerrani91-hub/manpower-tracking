@@ -242,9 +242,6 @@ LASTC = TOT0 + len(TKEYS) - 1
 SGRID = f"'SCHEDULE 2027'!${L(MSTART[0])}${R0}:${L(MEND[11])}${R1}"
 for i in range(NPROJ):
     r = PJ0 + i
-    notsep = "*".join(f"(ROW({SGRID})<>{R0 + k_})" for k_ in SEP)
-    lc = f'SUMPRODUCT(MAX(COLUMN({SGRID})*(({SGRID}=M{r})+({SGRID}="MOB "&M{r})+({SGRID}="DEMOB "&M{r}))*{notsep}))'
-    st[f"P{r}"] = f'=IF(TRIM(M{r})="",0,{lc})'   # last schedule column used (0 = not used yet)
     st[f"O{r}"] = f'=IF(TRIM(M{r})="","",IF(P{r}=0,"new",INDEX(\'SCHEDULE 2027\'!$7:$7,1,P{r})))'
 js.column_dimensions["A"].width = 5
 js.column_dimensions["B"].width = 34
@@ -532,6 +529,25 @@ put(sm, f"R{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, False, MUTED), FL("
 put(sm, f"Q{r}", f"=O{r}-R{r}", F(9, False, COL["JOB"][1]), FL("FFF7ED"), C, "0;-0;-", BOX)
 put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
 PRT = PRJ0 + 2 + NPROJ
+
+# LAST USED (SETTINGS): the day the project was last worked by anyone, full-timer or freelancer (the last person to finish).
+# Hidden S = last month with man-days (from the table above), T/U = that month's first/last column; P = last column used.
+st["S8"] = "LAST MONTH"; st["T8"] = "FROM COL"; st["U8"] = "TO COL"
+for c_ in "STU": st.column_dimensions[c_].hidden = True
+LCOL = L(MEND[11] + 2)
+for i in range(NPROJ):
+    r = PJ0 + i; sr = PRJ0 + 1 + i
+    row_ = f"SUMMARY!$C${sr}:$N${sr}"
+    st[f"S{r}"] = f'=IF(TRIM(M{r})="",0,SUMPRODUCT(MAX(({row_}>0)*(COLUMN({row_})-2))))'
+    st[f"T{r}"] = f'=IF(S{r}=0,0,CHOOSE(S{r},{",".join(str(x) for x in MSTART)}))'
+    st[f"U{r}"] = f'=IF(S{r}=0,0,CHOOSE(S{r},{",".join(str(x) for x in MEND)}))'
+    def lastcol(sh, r0, r1, sep):
+        G = f"{sh}$A${r0}:${LCOL}${r1}"
+        B = lambda k: f"INDEX({G},0,T{r}{k:+d}):INDEX({G},0,U{r}{k:+d})" if k else f"INDEX({G},0,T{r}):INDEX({G},0,U{r})"
+        hit = f'(({B(0)}=M{r})+({B(0)}="MOB "&M{r})+({B(0)}="DEMOB "&M{r})+({B(0)}="DEMOB")*(({B(-1)}=M{r})+({B(-2)}=M{r})))>0'
+        ns = "".join(f"*(ROW({B(0)})<>{r0 + k_})" for k_ in sep)
+        return f"SUMPRODUCT(MAX(COLUMN({B(0)})*({hit}){ns}))"
+    st[f"P{r}"] = f'=IF(S{r}=0,0,MAX({lastcol(SCH, R0, R1, SEP)},{lastcol(FSH, FR0, FR1, [])}))'
 put(sm, f"A{PRT}", None, fl=FL(ORG)); put(sm, f"B{PRT}", "TOTAL", F(9, True, "FFFFFF"), FL(ORG), LT)
 for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
     put(sm, f"{c}{PRT}", f"=SUM({c}{PRJ0 + 1}:{c}{PRT - 1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
