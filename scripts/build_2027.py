@@ -84,6 +84,7 @@ COL = {  # (fill, text)
     "MC": ("F8C4C4", "991B1B"), "OFF": ("EFE3C8", "6B4F1D"), "TRN": ("E9D8F2", "6B2E8A")}
 
 def DK(h, f=0.80): return "".join(f"{int(int(h[i:i+2], 16) * f):02X}" for i in (0, 2, 4))
+def HATCH(c): return PatternFill("lightUp", fgColor="FF" + DK(c, 0.62), bgColor="FF" + c)   # diagonal stripes: code on a weekend / PH
 def F(sz=9, b=False, c=INK, i=False): return Font(name=AR, size=sz, bold=b, color=c, italic=i, underline=None)
 def FL(c): return PatternFill("solid", fgColor="FF" + c, bgColor="FF" + c)   # bgColor needed for Excel CF fills
 sd = Side(style="thin", color=LINE)
@@ -259,6 +260,7 @@ put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right",
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
 put(js, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
+put(js, f"{L(10)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
 js.row_dimensions[4].height = 15
 # left header
 put(js, "A6", None, fl=FL(ORG)); put(js, "B6", None, fl=FL(ORG))
@@ -279,8 +281,8 @@ def status_cf(cfo, rng, tl, c0):
     for pats, key in [(["A/L", "HALF", "C/L", "U/L", "P/L", "M/L", "B/L"], "LEAVE"), (["MOB", "DEMOB"], "MOB"), (["OFFICE", "WFH"], "OFF"), (["TRAINING", "COURSE"], "TRN")]:
         rules.append(("OR(" + ",".join(f'LEFT({tl},{len(p)})="{p}"' for p in pats) + ")", key))
     rules.append((f'{tl}<>""', "JOB"))
-    for cond, key in rules:   # weekend / PH first: cell stays grey like the rest of the off-day, status shows as coloured text
-        cfo.add(rng, FormulaRule(formula=[f"AND({off},{cond})"], fill=FL(OFFDAY), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
+    for cond, key in rules:   # weekend / PH first: status colour with diagonal stripes, so off-day work stands out
+        cfo.add(rng, FormulaRule(formula=[f"AND({off},{cond})"], fill=HATCH(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
         cfo.add(rng, FormulaRule(formula=[cond], fill=FL(COL[key][0]), font=Font(color="FF" + COL[key][1], bold=True), stopIfTrue=True))
     cfo.add(rng, FormulaRule(formula=[off], fill=FL(OFFDAY), stopIfTrue=True))
 for m in range(12):
@@ -369,6 +371,7 @@ put(fj, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right",
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(fj, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
 put(fj, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
+put(fj, f"{L(10)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
 fj.row_dimensions[4].height = 15
 put(fj, "A6", None, fl=FL(ORG)); put(fj, "B6", None, fl=FL(ORG))
 put(fj, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(fj, "B7", "FREELANCER", F(9, True, "FFFFFF"), FL(NAVY), LT)
