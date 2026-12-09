@@ -242,7 +242,8 @@ LASTC = TOT0 + len(TKEYS) - 1
 SGRID = f"'SCHEDULE 2027'!${L(MSTART[0])}${R0}:${L(MEND[11])}${R1}"
 for i in range(NPROJ):
     r = PJ0 + i
-    lc = f'SUMPRODUCT(MAX(COLUMN({SGRID})*(({SGRID}=M{r})+({SGRID}="MOB "&M{r})+({SGRID}="DEMOB "&M{r}))))'
+    notsep = "*".join(f"(ROW({SGRID})<>{R0 + k_})" for k_ in SEP)
+    lc = f'SUMPRODUCT(MAX(COLUMN({SGRID})*(({SGRID}=M{r})+({SGRID}="MOB "&M{r})+({SGRID}="DEMOB "&M{r}))*{notsep}))'
     st[f"P{r}"] = f'=IF(TRIM(M{r})="",0,{lc})'   # last schedule column used (0 = not used yet)
     st[f"O{r}"] = f'=IF(TRIM(M{r})="","",IF(P{r}=0,"new",INDEX(\'SCHEDULE 2027\'!$7:$7,1,P{r})))'
 js.column_dimensions["A"].width = 5
@@ -492,7 +493,8 @@ for i, h in enumerate(["NO", "PROJECT"] + SHORT + ["TOTAL", None, "FULL-\nTIMERS
 sm.row_dimensions[PRJ0].height = 30
 def pcount(sheet_rng, ref):   # exact project no, or "MOB <no>" / "DEMOB <no>"
     return f'COUNTIF({sheet_rng},{ref})+COUNTIF({sheet_rng},"MOB "&{ref})+COUNTIF({sheet_rng},"DEMOB "&{ref})'
-FT_YEAR = f"{SCH}$C${R0}:${L(MEND[11])}${R1}"
+def ftcount(c0, c1, ref):   # full-timer rows only, skipping the separator rows
+    return "+".join(pcount(f"{SCH}{b_.split(':')[0]}:{b_.split(':')[1]}", ref) for b_ in blocks(R0, (f"${L(c0)}$", f"${L(c1)}$")))
 FL_YEAR = f"{FSH}$C${FR0}:${L(MEND[11])}${FR1}"
 for k in range(NPROJ):
     r = PRJ0 + 1 + k; pr = f"SETTINGS!$M${PJ0 + k}"
@@ -500,10 +502,9 @@ for k in range(NPROJ):
     put(sm, f"A{r}", f'=IF({pr}="","",{k + 1})', F(8, False, MUTED), zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF({pr}="","",{pr}&IF(SETTINGS!$N${PJ0 + k}<>"","  ·  "&SETTINGS!$N${PJ0 + k},""))', F(9, True), zebra, NAME_AL, None, BOX)
     for m in range(12):
-        ft = f"{SCH}${L(MSTART[m])}${R0}:${L(MEND[m])}${R1}"
         fl = f"{FSH}${L(MSTART[m])}${FR0}:${L(MEND[m])}${FR1}"
-        put(sm, f"{L(3 + m)}{r}", f'=IF({pr}="","",{pcount(ft, pr)}+{pcount(fl, pr)})', F(9), zebra, C, "0;-0;", BOX)
-    put(sm, f"Q{r}", f'=IF({pr}="","",{pcount(FT_YEAR, pr)})', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
+        put(sm, f"{L(3 + m)}{r}", f'=IF({pr}="","",{ftcount(MSTART[m], MEND[m], pr)}+{pcount(fl, pr)})', F(9), zebra, C, "0;-0;", BOX)
+    put(sm, f"Q{r}", f'=IF({pr}="","",{ftcount(MSTART[0], MEND[11], pr)})', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
     put(sm, f"R{r}", f'=IF({pr}="","",{pcount(FL_YEAR, pr)})', F(9, False, MUTED), zebra, C, "0;-0;-", BOX)
     put(sm, f"O{r}", f'=IF({pr}="","",SUM(C{r}:N{r}))', F(9, True), FL("FFF1E6"), C, "0;-0;-", BOX)
 PRT = PRJ0 + 1 + NPROJ
