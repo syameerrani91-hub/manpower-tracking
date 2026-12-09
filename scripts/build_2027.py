@@ -481,13 +481,13 @@ put(sm, f"B{RT+1}", "Name colours:  green = office based   ·   orange = site ba
 
 # man-days by project (full-timers + freelance), project list from SETTINGS
 PRJ0 = RT + 4
-section(sm, f"A{PRJ0 - 1}", "MAN-DAYS BY PROJECT  ·  full-timers + freelance (project days + their MOB / DEMOB)", 20)
-for i, h in enumerate(["NO", "PROJECT"] + SHORT + ["TOTAL", None, "FULL-\nTIMERS", "FREE-\nLANCE"]):
+section(sm, f"A{PRJ0 - 1}", "PROJECT DAYS BY MONTH  ·  a day counts once, however many people worked on it  ·  man-days on the right", 20)
+for i, h in enumerate(["NO", "PROJECT"] + SHORT + ["TOTAL\nDAYS", None, "MAN-DAYS\nSTAFF", "MAN-DAYS\nFREELANCE"]):
     if h is None: continue
     c = L(i + 1)
     put(sm, f"{c}{PRJ0}", h, F(9, True, "FFFFFF"), FL(NAVY), CW)
     if 2 <= i < 14: sm[f"{c}{PRJ0}"].hyperlink = Hyperlink(ref=f"{c}{PRJ0}", location=MLINK(i - 2))
-sm.row_dimensions[PRJ0].height = 30
+sm.row_dimensions[PRJ0].height = 34
 def pcount(sheet_rng, ref):   # exact project no, or "MOB <no>" / "DEMOB <no>"
     return f'COUNTIF({sheet_rng},{ref})+COUNTIF({sheet_rng},"MOB "&{ref})+COUNTIF({sheet_rng},"DEMOB "&{ref})'
 def mcount(sh, m, ra, rb, ref):
@@ -504,8 +504,18 @@ def mcount(sh, m, ra, rb, ref):
 def ftcount(m, ref):   # full-timer rows only, skipping the separator rows
     edges = [-1] + sorted(SEP) + [CAP]
     return "+".join(mcount(SCH, m, R0 + a + 1, R0 + b - 1, ref) for a, b in zip(edges, edges[1:]) if b - a > 1)
-FLH = 22   # hidden columns V..AG: freelance share per month
-for m in range(12): sm.column_dimensions[L(FLH + m)].hidden = True
+FLH, FTH = 22, 34   # hidden columns V..AG / AH..AS: freelance / full-timer man-days per month
+for m in range(24): sm.column_dimensions[L(FLH + m)].hidden = True
+ONES_FT = "{" + ",".join("0" if i_ in SEP else "1" for i_ in range(CAP)) + "}"    # separator rows don't count
+ONES_FL = "{" + ",".join("1" for _ in range(FCAP)) + "}"
+def dayflags(sh, m, ra, rb, ref):
+    """1 x days array: how many people worked on the project that day (project, MOB/DEMOB <no>, or plain MOB/DEMOB next to it)."""
+    c0, c1 = MSTART[m], MEND[m]
+    B = lambda k: f"{sh}${L(c0 + k)}${ra}:${L(c1 + k)}${rb}"
+    cond = (f'(({B(0)}={ref})+({B(0)}="MOB "&{ref})+({B(0)}="DEMOB "&{ref})'
+            f'+({B(0)}="MOB")*(({B(1)}={ref})+({B(2)}={ref})*(COLUMN({B(0)})={c1}))'      # skip the gap column only at a month end
+            f'+({B(0)}="DEMOB")*(({B(-1)}={ref})+({B(-2)}={ref})*(COLUMN({B(0)})={c0}))>0)*1')
+    return f"MMULT({ONES_FT if sh == SCH else ONES_FL},{cond})"
 for k in range(NPROJ):
     r = PRJ0 + 1 + k; pr = f"SETTINGS!$M${PJ0 + k}"
     zebra = FL("F7F7F7") if k % 2 else None
@@ -513,22 +523,24 @@ for k in range(NPROJ):
     put(sm, f"B{r}", f'=IF({pr}="","",{pr}&IF(SETTINGS!$N${PJ0 + k}<>"","  ·  "&SETTINGS!$N${PJ0 + k},""))', F(9, True), zebra, NAME_AL, None, BOX)
     for m in range(12):
         sm[f"{L(FLH + m)}{r}"] = f'=IF({pr}="",0,{mcount(FSH, m, FR0, FR1, pr)})'
-        put(sm, f"{L(3 + m)}{r}", f'=IF({pr}="","",{ftcount(m, pr)}+{L(FLH + m)}{r})', F(9), zebra, C, "0;-0;", BOX)
-    put(sm, f"R{r}", f'=IF({pr}="","",SUM({L(FLH)}{r}:{L(FLH + 11)}{r}))', F(9, False, MUTED), zebra, C, "0;-0;-", BOX)
-    put(sm, f"Q{r}", f'=IF({pr}="","",O{r}-R{r})', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
+        sm[f"{L(FTH + m)}{r}"] = f'=IF({pr}="",0,{ftcount(m, pr)})'
+        # project days: a day counts once, however many people worked on the project that day
+        days = f"SUMPRODUCT(--(({dayflags(SCH, m, R0, R1, pr)}+{dayflags(FSH, m, FR0, FR1, pr)})>0))"
+        put(sm, f"{L(3 + m)}{r}", f'=IF({pr}="","",IF({L(FLH + m)}{r}+{L(FTH + m)}{r}=0,0,{days}))', F(9), zebra, C, "0;-0;", BOX)
     put(sm, f"O{r}", f'=IF({pr}="","",SUM(C{r}:N{r}))', F(9, True), FL("FFF1E6"), C, "0;-0;-", BOX)
-# reconciling row: work days (staff table + freelance tab) that are not linked to a listed project
+    put(sm, f"Q{r}", f'=IF({pr}="","",SUM({L(FTH)}{r}:{L(FTH + 11)}{r}))', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
+    put(sm, f"R{r}", f'=IF({pr}="","",SUM({L(FLH)}{r}:{L(FLH + 11)}{r}))', F(9, False, MUTED), zebra, C, "0;-0;-", BOX)
+# reconciling row (man-days only): work days typed that are not linked to a listed project
 r = PRJ0 + 1 + NPROJ
-put(sm, f"A{r}", None, fl=FL("FFF7ED"), bd=BOX)
-put(sm, f"B{r}", "NOT LINKED TO A LISTED PROJECT", F(9, True, ORG), FL("FFF7ED"), NAME_AL, None, BOX)
+for c in ["A"] + [L(3 + m) for m in range(12)] + ["O"]: put(sm, f"{c}{r}", None, fl=FL("FFF7ED"), bd=BOX)
+put(sm, f"B{r}", "NOT LINKED TO A LISTED PROJECT (man-days)", F(9, True, ORG), FL("FFF7ED"), NAME_AL, None, BOX)
 for m in range(12):
-    c = L(3 + m); blk = f"{FSH}${L(MSTART[m])}${FR0}:${L(MEND[m])}${FR1}"
+    blk = f"{FSH}${L(MSTART[m])}${FR0}:${L(MEND[m])}${FR1}"
     sm[f"{L(FLH + m)}{r}"] = f"=(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({L(FLH + m)}{PRJ0 + 1}:{L(FLH + m)}{r - 1})"
     ftw = "+".join(f"(COUNTA({SCH}{x})-({cnt(SCH + x, NONWORK)}))" for x in blocks(R0, (f"${L(MSTART[m])}$", f"${L(MEND[m])}$")))   # all non-separator rows
-    put(sm, f"{c}{r}", f"={ftw}+(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({c}{PRJ0 + 1}:{c}{r - 1})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
-put(sm, f"R{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, False, MUTED), FL("FFF7ED"), C, "0;-0;-", BOX)
-put(sm, f"Q{r}", f"=O{r}-R{r}", F(9, False, COL["JOB"][1]), FL("FFF7ED"), C, "0;-0;-", BOX)
-put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
+    sm[f"{L(FTH + m)}{r}"] = f"={ftw}-SUM({L(FTH + m)}{PRJ0 + 1}:{L(FTH + m)}{r - 1})"
+put(sm, f"Q{r}", f"=SUM({L(FTH)}{r}:{L(FTH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
+put(sm, f"R{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
 PRT = PRJ0 + 2 + NPROJ
 
 # LAST USED (SETTINGS): the day the project was last worked by anyone, full-timer or freelancer (the last person to finish).
@@ -545,7 +557,7 @@ for i in range(NPROJ):
     def lastcol(sh, r0, r1, sep):
         G = f"{sh}$A${r0}:${LCOL}${r1}"
         B = lambda k: f"INDEX({G},0,T{r}{k:+d}):INDEX({G},0,U{r}{k:+d})" if k else f"INDEX({G},0,T{r}):INDEX({G},0,U{r})"
-        hit = f'(({B(0)}=M{r})+({B(0)}="MOB "&M{r})+({B(0)}="DEMOB "&M{r})+({B(0)}="DEMOB")*(({B(-1)}=M{r})+({B(-2)}=M{r})))>0'
+        hit = f'(({B(0)}=M{r})+({B(0)}="MOB "&M{r})+({B(0)}="DEMOB "&M{r})+({B(0)}="DEMOB")*(({B(-1)}=M{r})+({B(-2)}=M{r})*(COLUMN({B(0)})=T{r})))>0'
         ns = "".join(f"*(ROW({B(0)})<>{r0 + k_})" for k_ in sep)
         return f"SUMPRODUCT(MAX(COLUMN({B(0)})*({hit}){ns}))"
     st[f"P{r}"] = f'=IF(S{r}=0,0,MAX({lastcol(SCH, R0, R1, SEP)},{lastcol(FSH, FR0, FR1, [])}))'
@@ -554,7 +566,7 @@ for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
     put(sm, f"{c}{PRT}", f"=SUM({c}{PRJ0 + 1}:{c}{PRT - 1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
 sm.conditional_formatting.add(f"C{PRJ0 + 1}:N{PRT - 2}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
                                                                       end_type="max", end_color="F59E5B"))
-put(sm, f"B{PRT + 1}", "Plain MOB counts for the project on the next day, plain DEMOB for the project on the day before. NOT LINKED = work days typed differently from the PROJECT LIST, so TOTAL = every work day typed in SCHEDULE + FREELANCE.", F(8, False, MUTED, True))
+put(sm, f"B{PRT + 1}", "Project days include MOB / DEMOB (plain MOB counts for the project on the next day, plain DEMOB for the day before). NOT LINKED = man-days typed differently from the PROJECT LIST, so the man-day TOTAL = every work day typed in SCHEDULE + FREELANCE.", F(8, False, MUTED, True))
 
 for ws_ in (sm, st):
     ws_.page_setup.orientation = "landscape"; ws_.page_setup.fitToWidth = 1; ws_.page_setup.fitToHeight = 0
