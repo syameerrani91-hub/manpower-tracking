@@ -160,8 +160,13 @@ for i in range(CAP):
 S1 = S0 + CAP - 1
 put(st, f"B{S1+1}", "New staff: type the name in an empty row of the right group (unit + type already filled). Staff who leave: delete the name. Never insert or delete rows.", F(8, False, MUTED, True))
 put(st, f"B{S1+2}", "Name colours: green = office, orange = site, purple = HSE. All staff count in utilization.", F(8, False, MUTED, True))
-dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv); dv.add(f"C{S0}:C{S1}")
-dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv); dv.add(f"D{S0}:D{S1}")
+def blocks(r0, cols):   # row blocks between the separator rows, e.g. ["C9:C18", "C20:C38", ...]
+    edges = [-1] + sorted(SEP) + [CAP]
+    return [f"{cols[0]}{r0 + a + 1}:{cols[1]}{r0 + b - 1}" for a, b in zip(edges, edges[1:]) if b - a > 1]
+dv = DataValidation(type="list", formula1='"INSPECTION,HSE"', allow_blank=True, showErrorMessage=False); st.add_data_validation(dv)
+for b_ in blocks(S0, "CC"): dv.add(b_)
+dv = DataValidation(type="list", formula1='"SITE,OFFICE"', allow_blank=True); st.add_data_validation(dv)
+for b_ in blocks(S0, "DD"): dv.add(b_)
 sepdv = DataValidation(type="textLength", operator="equal", formula1="0", allow_blank=True, showErrorMessage=True,
                        errorTitle="Separator row", error="This dark row separates the staff groups. Type the name in an empty row of the right group.")
 st.add_data_validation(sepdv)
@@ -259,8 +264,10 @@ js.row_dimensions[3].height = 16
 put(js, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(js, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
-put(js, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
-put(js, f"{L(10)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
+put(js, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C); js[f"{L(10)}4"].fill = FL(OFFDAY); js.merge_cells(f"{L(9)}4:{L(10)}4")
+put(js, f"{L(11)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
+for c_ in (12, 13): js.cell(4, c_).fill = HATCH(COL["JOB"][0])
+js.merge_cells(f"{L(11)}4:{L(13)}4")
 js.row_dimensions[4].height = 15
 # left header
 put(js, "A6", None, fl=FL(ORG)); put(js, "B6", None, fl=FL(ORG))
@@ -272,6 +279,9 @@ js.freeze_panes = f"C{R0}"
 dv = DataValidation(type="list", formula1="=PickList", allow_blank=True, showErrorMessage=True, errorStyle="warning",
                     errorTitle="Not in the list", error="Not a status code or a project in SETTINGS > PROJECT LIST. Yes = keep it, No = fix it.")
 js.add_data_validation(dv)
+sepdv_js = DataValidation(type="textLength", operator="equal", formula1="0", allow_blank=True, showErrorMessage=True,
+                          errorTitle="Separator row", error="This dark row separates the staff groups. Nothing can be typed here.")
+js.add_data_validation(sepdv_js)
 def cnt(rng, pats): return "+".join(f'COUNTIF({rng},"{p}")' for p in pats)
 LEAVE = ["A/L*", "C/L*", "U/L*", "P/L*", "M/L*", "B/L*", "S/L*", "MC", "MC *", "H/L*"]
 cf = js.conditional_formatting
@@ -302,7 +312,8 @@ for m in range(12):
             cell.font = F(9); cell.border = BOX
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     grid = f"{c0}{R0}:{c1}{R1}"; tl = f"{c0}{R0}"
-    dv.add(grid)
+    for b_ in blocks(R0, (c0, c1)): dv.add(b_)
+    for k_ in SEP: sepdv_js.add(f"{c0}{R0 + k_}:{c1}{R0 + k_}")
     for k_ in SEP:   # separator rows stay solid black, even on weekends / holidays
         cf.add(f"{c0}{R0+k_}:{c1}{R0+k_}", FormulaRule(formula=["TRUE"], fill=FL(BLK), stopIfTrue=True))
     status_cf(cf, grid, tl, c0)
@@ -370,8 +381,10 @@ fj.row_dimensions[3].height = 16
 put(fj, "B4", "Legend  ▸", F(8, True, MUTED), al=Alignment(horizontal="right", vertical="center", indent=1))
 for j, (t, k) in enumerate([("PROJECT NO", "JOB"), ("MOB / DEMOB", "MOB"), ("OFFICE", "OFF"), ("TRAINING", "TRN"), ("A/L", "LEAVE"), ("MC", "MC")]):
     put(fj, f"{L(3 + j)}4", t, F(8, True, COL[k][1]), FL(COL[k][0]), C)
-put(fj, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C)
-put(fj, f"{L(10)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
+put(fj, f"{L(9)}4", "WEEKEND / PH", F(8, True, "404040"), FL(OFFDAY), C); fj[f"{L(10)}4"].fill = FL(OFFDAY); fj.merge_cells(f"{L(9)}4:{L(10)}4")
+put(fj, f"{L(11)}4", "CODE ON WEEKEND / PH", F(8, True, COL["JOB"][1]), HATCH(COL["JOB"][0]), C)
+for c_ in (12, 13): fj.cell(4, c_).fill = HATCH(COL["JOB"][0])
+fj.merge_cells(f"{L(11)}4:{L(13)}4")
 fj.row_dimensions[4].height = 15
 put(fj, "A6", None, fl=FL(ORG)); put(fj, "B6", None, fl=FL(ORG))
 put(fj, "A7", "NO", F(9, True, "FFFFFF"), FL(NAVY), C); put(fj, "B7", "FREELANCER", F(9, True, "FFFFFF"), FL(NAVY), LT)
