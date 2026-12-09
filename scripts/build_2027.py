@@ -760,7 +760,7 @@ for m in range(12):
 # separator rows between staff groups: one solid black line across each table
 for k_ in SEP:
     for c in range(1, TOT0 + len(TKEYS)): js.cell(R0 + k_, c).fill = FL(BLK)
-    for c in [*range(1, 16), *range(17, 21)]: sm.cell(RR0 + k_, c).fill = FL(BLK)
+    for c in [*range(1, 17), *range(18, 22)]: sm.cell(RR0 + k_, c).fill = FL(BLK)   # A..P and R..U (Q is the gap)
     js.row_dimensions[R0 + k_].height = 6; sm.row_dimensions[RR0 + k_].height = 5
 wb.save(OUT)
 print("saved", OUT)
