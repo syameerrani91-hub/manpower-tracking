@@ -440,22 +440,23 @@ fj.print_title_cols = "A:B"; fj.print_title_rows = "6:8"
 
 # ================================================================== SUMMARY (per staff, per month)
 sm.sheet_properties.tabColor = BLK
-sm.column_dimensions["A"].width = 5; sm.column_dimensions["B"].width = 38
-for j in range(12): sm.column_dimensions[L(3 + j)].width = 7
-for c, w in zip("OPQRST", [14, 2, 9, 10, 8, 8]): sm.column_dimensions[c].width = w
-band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 20)
+sm.column_dimensions["A"].width = 5; sm.column_dimensions["B"].width = 16; sm.column_dimensions["C"].width = 30   # B:C = staff name / project no + project
+for j in range(12): sm.column_dimensions[L(4 + j)].width = 7
+for c, w in zip("PQRSTU", [14, 2, 10, 10, 8, 8]): sm.column_dimensions[c].width = w
+band(sm, f"MANPOWER SUMMARY {YEAR}", "Work days per staff per month (project + MOB/DEMOB). Auto-calculated from SCHEDULE 2027.", 21)
 heads = ["NO", "NAME"] + SHORT + ["TOTAL\nWORK DAYS\n(Project +\nMOB/DEMOB)", None, "OFFICE", "TRAINING /\nCOURSE", "A/L", "MC"]
 for i, h in enumerate(heads):
     if h is None: continue
-    c = L(i + 1)
+    c = L(i + 1 + (i >= 2))
     put(sm, f"{c}4", h, F(9, True, "FFFFFF"), FL(NAVY), CW)
     if 2 <= i < 14:
         sm[f"{c}4"].hyperlink = Hyperlink(ref=f"{c}4", location=MLINK(i-2))
+sm["C4"].fill = FL(NAVY); sm.merge_cells("B4:C4")
 sm.row_dimensions[4].height = 58
-put(sm, "B5", "Days in month", F(8, False, MUTED, True), FL(BG), LT)
+put(sm, "B5", "Days in month", F(8, False, MUTED, True), FL(BG), LT); sm.merge_cells("B5:C5")
 put(sm, "A5", None, fl=FL(BG))
 for j in range(12):
-    put(sm, f"{L(3+j)}5", f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))", F(8, True, MUTED), FL(BG), C)
+    put(sm, f"{L(4+j)}5", f"=DAY(EOMONTH(DATE(Tahun,{j+1},1),0))", F(8, True, MUTED), FL(BG), C)
 RR0 = 6
 for i in range(CAP):
     r = RR0 + i; s = S0 + i
@@ -464,29 +465,30 @@ for i in range(CAP):
     g = GRP(i)
     put(sm, f"A{r}", f"=SETTINGS!A{s}", F(8, False, MUTED), FL(g[2]) if g else zebra, C, None, BOX)
     put(sm, f"B{r}", f'=IF(SETTINGS!B{s}="","",SETTINGS!B{s}&IF(SETTINGS!C{s}="HSE"," (HSE)",""))', F(9), FL(g[1]) if g else zebra, NAME_AL, None, BOX)
+    put(sm, f"C{r}", None, F(9), FL(g[1]) if g else zebra, NAME_AL, None, BOX); sm.merge_cells(f"B{r}:C{r}")
     for j in range(12):
-        put(sm, f"{L(3+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
-    put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True), FL("FFF1E6"), C, "0;-0;", BOX)
-    for col, key in (("Q", "OFF"), ("R", "TRN"), ("S", "AL"), ("T", "MC")):
+        put(sm, f"{L(4+j)}{r}", f"={SREF('PROJ', j, i)}+{SREF('MOB', j, i)}", F(9), zebra, C, "0;-0;", BOX)
+    put(sm, f"P{r}", f"=SUM(D{r}:O{r})", F(9, True), FL("FFF1E6"), C, "0;-0;", BOX)
+    for col, key in (("R", "OFF"), ("S", "TRN"), ("T", "AL"), ("U", "MC")):
         f = "=" + "+".join(SREF(key, j, i) for j in range(12))
         put(sm, f"{col}{r}", f, F(9, False, COL["LEAVE" if key == "AL" else key][1]), zebra, C, "General;-General;" if key == "AL" else "0;-0;", BOX)
 RT = RR0 + CAP
-put(sm, f"A{RT}", None, fl=FL(ORG)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(ORG), LT)
-for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R", "S", "T"]:
+put(sm, f"A{RT}", None, fl=FL(ORG)); put(sm, f"B{RT}", "TOTAL", F(9, True, "FFFFFF"), FL(ORG), LT); put(sm, f"C{RT}", None, fl=FL(ORG))
+for c in [L(4 + j) for j in range(12)] + ["P", "R", "S", "T", "U"]:
     put(sm, f"{c}{RT}", f"=SUM({c}{RR0}:{c}{RT-1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
-sm.freeze_panes = f"C{RR0}"
-sm.conditional_formatting.add(f"C{RR0}:N{RT-1}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
+sm.freeze_panes = f"D{RR0}"
+sm.conditional_formatting.add(f"D{RR0}:O{RT-1}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
                                                                end_type="num", end_value=25, end_color="5FB87A"))
 put(sm, f"B{RT+1}", "Name colours:  green = office based   ·   orange = site based   ·   purple = HSE", F(8, False, MUTED, True))
 
 # man-days by project (full-timers + freelance), project list from SETTINGS
 PRJ0 = RT + 4
-section(sm, f"A{PRJ0 - 1}", "PROJECT DAYS BY MONTH  ·  a day counts once, however many people worked on it  ·  man-days on the right", 20)
-for i, h in enumerate(["NO", "PROJECT"] + SHORT + ["TOTAL\nDAYS", None, "MAN-DAYS\nSTAFF", "MAN-DAYS\nFREELANCE"]):
+section(sm, f"A{PRJ0 - 1}", "PROJECT DAYS BY MONTH  ·  a day counts once, however many people worked on it  ·  man-days on the right", 21)
+for i, h in enumerate(["NO", "PROJECT NO", "PROJECT / CLIENT"] + SHORT + ["TOTAL\nDAYS", None, "MAN-DAYS\nSTAFF", "MAN-DAYS\nFREELANCE"]):
     if h is None: continue
     c = L(i + 1)
     put(sm, f"{c}{PRJ0}", h, F(9, True, "FFFFFF"), FL(NAVY), CW)
-    if 2 <= i < 14: sm[f"{c}{PRJ0}"].hyperlink = Hyperlink(ref=f"{c}{PRJ0}", location=MLINK(i - 2))
+    if 3 <= i < 15: sm[f"{c}{PRJ0}"].hyperlink = Hyperlink(ref=f"{c}{PRJ0}", location=MLINK(i - 3))
 sm.row_dimensions[PRJ0].height = 34
 def pcount(sheet_rng, ref):   # exact project no, or "MOB <no>" / "DEMOB <no>"
     return f'COUNTIF({sheet_rng},{ref})+COUNTIF({sheet_rng},"MOB "&{ref})+COUNTIF({sheet_rng},"DEMOB "&{ref})'
@@ -520,27 +522,28 @@ for k in range(NPROJ):
     r = PRJ0 + 1 + k; pr = f"SETTINGS!$M${PJ0 + k}"
     zebra = FL("F7F7F7") if k % 2 else None
     put(sm, f"A{r}", f'=IF({pr}="","",{k + 1})', F(8, False, MUTED), zebra, C, None, BOX)
-    put(sm, f"B{r}", f'=IF({pr}="","",{pr}&IF(SETTINGS!$N${PJ0 + k}<>"","  ·  "&SETTINGS!$N${PJ0 + k},""))', F(9, True), zebra, NAME_AL, None, BOX)
+    put(sm, f"B{r}", f'=IF({pr}="","",{pr})', F(9, True), zebra, Alignment(horizontal="left", vertical="center", indent=1), None, BOX)
+    put(sm, f"C{r}", f'=IF(OR({pr}="",SETTINGS!$N${PJ0 + k}=""),"",SETTINGS!$N${PJ0 + k})', F(9), zebra, NAME_AL, None, BOX)
     for m in range(12):
         sm[f"{L(FLH + m)}{r}"] = f'=IF({pr}="",0,{mcount(FSH, m, FR0, FR1, pr)})'
         sm[f"{L(FTH + m)}{r}"] = f'=IF({pr}="",0,{ftcount(m, pr)})'
         # project days: a day counts once, however many people worked on the project that day
         days = f"SUMPRODUCT(--(({dayflags(SCH, m, R0, R1, pr)}+{dayflags(FSH, m, FR0, FR1, pr)})>0))"
-        put(sm, f"{L(3 + m)}{r}", f'=IF({pr}="","",IF({L(FLH + m)}{r}+{L(FTH + m)}{r}=0,0,{days}))', F(9), zebra, C, "0;-0;", BOX)
-    put(sm, f"O{r}", f'=IF({pr}="","",SUM(C{r}:N{r}))', F(9, True), FL("FFF1E6"), C, "0;-0;-", BOX)
-    put(sm, f"Q{r}", f'=IF({pr}="","",SUM({L(FTH)}{r}:{L(FTH + 11)}{r}))', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
-    put(sm, f"R{r}", f'=IF({pr}="","",SUM({L(FLH)}{r}:{L(FLH + 11)}{r}))', F(9, False, MUTED), zebra, C, "0;-0;-", BOX)
+        put(sm, f"{L(4 + m)}{r}", f'=IF({pr}="","",IF({L(FLH + m)}{r}+{L(FTH + m)}{r}=0,0,{days}))', F(9), zebra, C, "0;-0;", BOX)
+    put(sm, f"P{r}", f'=IF({pr}="","",SUM(D{r}:O{r}))', F(9, True), FL("FFF1E6"), C, "0;-0;-", BOX)
+    put(sm, f"R{r}", f'=IF({pr}="","",SUM({L(FTH)}{r}:{L(FTH + 11)}{r}))', F(9, False, COL["JOB"][1]), zebra, C, "0;-0;-", BOX)
+    put(sm, f"S{r}", f'=IF({pr}="","",SUM({L(FLH)}{r}:{L(FLH + 11)}{r}))', F(9, False, MUTED), zebra, C, "0;-0;-", BOX)
 # reconciling row (man-days only): work days typed that are not linked to a listed project
 r = PRJ0 + 1 + NPROJ
-for c in ["A"] + [L(3 + m) for m in range(12)] + ["O"]: put(sm, f"{c}{r}", None, fl=FL("FFF7ED"), bd=BOX)
-put(sm, f"B{r}", "NOT LINKED TO A LISTED PROJECT (man-days)", F(9, True, ORG), FL("FFF7ED"), NAME_AL, None, BOX)
+for c in ["A", "C"] + [L(4 + m) for m in range(12)] + ["P"]: put(sm, f"{c}{r}", None, fl=FL("FFF7ED"), bd=BOX)
+put(sm, f"B{r}", "NOT LINKED TO A LISTED PROJECT (man-days)", F(9, True, ORG), FL("FFF7ED"), NAME_AL, None, BOX); sm.merge_cells(f"B{r}:C{r}")
 for m in range(12):
     blk = f"{FSH}${L(MSTART[m])}${FR0}:${L(MEND[m])}${FR1}"
     sm[f"{L(FLH + m)}{r}"] = f"=(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({L(FLH + m)}{PRJ0 + 1}:{L(FLH + m)}{r - 1})"
     ftw = "+".join(f"(COUNTA({SCH}{x})-({cnt(SCH + x, NONWORK)}))" for x in blocks(R0, (f"${L(MSTART[m])}$", f"${L(MEND[m])}$")))   # all non-separator rows
     sm[f"{L(FTH + m)}{r}"] = f"={ftw}-SUM({L(FTH + m)}{PRJ0 + 1}:{L(FTH + m)}{r - 1})"
-put(sm, f"Q{r}", f"=SUM({L(FTH)}{r}:{L(FTH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
-put(sm, f"R{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
+put(sm, f"R{r}", f"=SUM({L(FTH)}{r}:{L(FTH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
+put(sm, f"S{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
 PRT = PRJ0 + 2 + NPROJ
 
 # LAST USED (SETTINGS): the day the project was last worked by anyone, full-timer or freelancer (the last person to finish).
@@ -550,8 +553,8 @@ for c_ in "STU": st.column_dimensions[c_].hidden = True
 LCOL = L(MEND[11] + 2)
 for i in range(NPROJ):
     r = PJ0 + i; sr = PRJ0 + 1 + i
-    row_ = f"SUMMARY!$C${sr}:$N${sr}"
-    st[f"S{r}"] = f'=IF(TRIM(M{r})="",0,SUMPRODUCT(MAX(({row_}>0)*(COLUMN({row_})-2))))'
+    row_ = f"SUMMARY!$D${sr}:$O${sr}"
+    st[f"S{r}"] = f'=IF(TRIM(M{r})="",0,SUMPRODUCT(MAX(({row_}>0)*(COLUMN({row_})-3))))'
     st[f"T{r}"] = f'=IF(S{r}=0,0,CHOOSE(S{r},{",".join(str(x) for x in MSTART)}))'
     st[f"U{r}"] = f'=IF(S{r}=0,0,CHOOSE(S{r},{",".join(str(x) for x in MEND)}))'
     def lastcol(sh, r0, r1, sep):
@@ -561,10 +564,10 @@ for i in range(NPROJ):
         ns = "".join(f"*(ROW({B(0)})<>{r0 + k_})" for k_ in sep)
         return f"SUMPRODUCT(MAX(COLUMN({B(0)})*({hit}){ns}))"
     st[f"P{r}"] = f'=IF(S{r}=0,0,MAX({lastcol(SCH, R0, R1, SEP)},{lastcol(FSH, FR0, FR1, [])}))'
-put(sm, f"A{PRT}", None, fl=FL(ORG)); put(sm, f"B{PRT}", "TOTAL", F(9, True, "FFFFFF"), FL(ORG), LT)
-for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
+put(sm, f"A{PRT}", None, fl=FL(ORG)); put(sm, f"B{PRT}", "TOTAL", F(9, True, "FFFFFF"), FL(ORG), LT); put(sm, f"C{PRT}", None, fl=FL(ORG))
+for c in [L(4 + j) for j in range(12)] + ["P", "R", "S"]:
     put(sm, f"{c}{PRT}", f"=SUM({c}{PRJ0 + 1}:{c}{PRT - 1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
-sm.conditional_formatting.add(f"C{PRJ0 + 1}:N{PRT - 2}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
+sm.conditional_formatting.add(f"D{PRJ0 + 1}:O{PRT - 2}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
                                                                       end_type="max", end_color="F59E5B"))
 put(sm, f"B{PRT + 1}", "Project days include MOB / DEMOB (plain MOB counts for the project on the next day, plain DEMOB for the day before). NOT LINKED = man-days typed differently from the PROJECT LIST, so the man-day TOTAL = every work day typed in SCHEDULE + FREELANCE.", F(8, False, MUTED, True))
 
@@ -666,7 +669,7 @@ DAYS_YR = "(DATE(Tahun+1,1,1)-DATE(Tahun,1,1))"
 for i in range(CAP):
     r = 4 + i; sr = RR0 + i; s_ = S0 + i
     db[f"AC{r}"] = f'=IF(SETTINGS!B{s_}="","",SETTINGS!B{s_})'
-    db[f"AD{r}"] = f"=SUM(SUMMARY!C{sr}:N{sr})"
+    db[f"AD{r}"] = f"=SUM(SUMMARY!D{sr}:O{sr})"
     db[f"AE{r}"] = "=" + "+".join(f"{SREF('AL', m, i)}+{SREF('MC', m, i)}" for m in range(12))
     db[f"AF{r}"] = f'=IF(AC{r}="",-1,IFERROR(AD{r}/({DAYS_YR}-AE{r}),0)-ROW()/1E9)'
 SC = f"$AF$4:$AF${3 + CAP}"
