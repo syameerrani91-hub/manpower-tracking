@@ -125,7 +125,7 @@ function cover(b, avail) {
   const widths = [0.22, 0.26, 0.26, 0.26].map((x) => Math.round(x * avail * TW));
   out.push(new Table({
     alignment: AlignmentType.CENTER, columnWidths: widths,
-    rows: rows.map((r, ri) => new TableRow({ cantSplit: true, height: ri === 4 ? { value: 50 * TW, rule: 'atLeast' } : undefined, children: r.map((c, i) => new TableCell({ borders, verticalAlign: VerticalAlign.CENTER, width: { size: widths[i], type: WidthType.DXA }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: c.image ? [img(c.image, 95, 34)] : [run(c.text, { bold: c.bold })] })] })) })),
+    rows: rows.map((r, ri) => new TableRow({ cantSplit: true, height: { value: (ri === 4 ? 50 : 22) * TW, rule: 'atLeast' }, children: r.map((c, i) => new TableCell({ borders, verticalAlign: VerticalAlign.CENTER, margins: { top: 80, bottom: 80, left: 100, right: 100 }, width: { size: widths[i], type: WidthType.DXA }, children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: c.image ? [img(c.image, 95, 34)] : [run(c.text, { bold: c.bold })] })] })) })),
   }));
   return out;
 }
