@@ -524,7 +524,8 @@ put(sm, f"B{r}", "NOT LINKED TO A LISTED PROJECT", F(9, True, ORG), FL("FFF7ED")
 for m in range(12):
     c = L(3 + m); blk = f"{FSH}${L(MSTART[m])}${FR0}:${L(MEND[m])}${FR1}"
     sm[f"{L(FLH + m)}{r}"] = f"=(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({L(FLH + m)}{PRJ0 + 1}:{L(FLH + m)}{r - 1})"
-    put(sm, f"{c}{r}", f"={c}{RT}+(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({c}{PRJ0 + 1}:{c}{r - 1})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
+    ftw = "+".join(f"(COUNTA({SCH}{x})-({cnt(SCH + x, NONWORK)}))" for x in blocks(R0, (f"${L(MSTART[m])}$", f"${L(MEND[m])}$")))   # all non-separator rows
+    put(sm, f"{c}{r}", f"={ftw}+(COUNTA({blk})-({cnt(blk, NONWORK)}))-SUM({c}{PRJ0 + 1}:{c}{r - 1})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
 put(sm, f"R{r}", f"=SUM({L(FLH)}{r}:{L(FLH + 11)}{r})", F(9, False, MUTED), FL("FFF7ED"), C, "0;-0;-", BOX)
 put(sm, f"Q{r}", f"=O{r}-R{r}", F(9, False, COL["JOB"][1]), FL("FFF7ED"), C, "0;-0;-", BOX)
 put(sm, f"O{r}", f"=SUM(C{r}:N{r})", F(9, True, ORG), FL("FFF7ED"), C, "0;-0;-", BOX)
@@ -553,7 +554,7 @@ for c in [L(3 + j) for j in range(12)] + ["O", "Q", "R"]:
     put(sm, f"{c}{PRT}", f"=SUM({c}{PRJ0 + 1}:{c}{PRT - 1})", F(9, True, "FFFFFF"), FL(ORG), C, "#,##0;-#,##0;-")
 sm.conditional_formatting.add(f"C{PRJ0 + 1}:N{PRT - 2}", ColorScaleRule(start_type="num", start_value=0, start_color="FFFFFF",
                                                                       end_type="max", end_color="F59E5B"))
-put(sm, f"B{PRT + 1}", "Plain MOB counts for the project on the next day, plain DEMOB for the project on the day before. NOT LINKED = work days typed differently from the PROJECT LIST, so TOTAL = all work days (staff table + freelance).", F(8, False, MUTED, True))
+put(sm, f"B{PRT + 1}", "Plain MOB counts for the project on the next day, plain DEMOB for the project on the day before. NOT LINKED = work days typed differently from the PROJECT LIST, so TOTAL = every work day typed in SCHEDULE + FREELANCE.", F(8, False, MUTED, True))
 
 for ws_ in (sm, st):
     ws_.page_setup.orientation = "landscape"; ws_.page_setup.fitToWidth = 1; ws_.page_setup.fitToHeight = 0
