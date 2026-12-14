@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manpower Studio 2026</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1d2433;--mut:#6b7385;--line:#e3e7ef;--acc:#1f3864;
+--job:#9dc3e6;--trv:#8fd3c7;--rep:#e06ad8;--off:#d9d9d9;--lv:#ffe699;--oth:#c9b8e8;--ph:#f4b084;--we:#f0f0f0;--free:#c6e0b4}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--acc);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header h1{font-size:17px;margin:0;font-weight:650}
+header .src{font-size:12px;opacity:.85}
+header .sp{flex:1}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+header button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+nav{display:flex;gap:4px;padding:8px 12px 0;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 12px;white-space:nowrap;background:none}
+nav button.on{border-bottom-color:var(--acc);font-weight:650;color:var(--acc)}
+main{padding:16px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:13px;color:var(--mut)}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;border-left:6px solid var(--c,#ccc)}
+.tile b{display:block;font-size:24px}
+.tile span{font-size:12px;color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafbfd;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:#f3f6fb}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef1f6;margin:2px 4px 2px 0}
+.mut{color:var(--mut)}.small{font-size:12px}
+.grp{margin:10px 0 4px;font-weight:650}
+.names{columns:3 220px;column-gap:20px}
+.names div{break-inside:avoid;padding:2px 0}
+.tag{font-size:11px;padding:0 6px;border-radius:4px;background:#eef1f6;color:var(--mut);margin-left:6px}
+.cal{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cal table{width:auto;border-collapse:separate;border-spacing:0}
+.cal th,.cal td{padding:0;border-bottom:1px solid #eee;border-right:1px solid #eee;font-size:11px;text-align:center;min-width:26px;height:24px}
+.cal th{position:sticky;top:0;z-index:2}
+.cal td.nm,.cal th.nm{position:sticky;left:0;background:#fff;text-align:left;padding:0 8px;min-width:200px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.cal th.nm{z-index:3;background:#fafbfd}
+.c-JOB{background:var(--job)}.c-TRAVEL{background:var(--trv)}.c-REPORT{background:var(--rep);color:#fff}.c-OFFICE{background:var(--off)}
+.c-LEAVE{background:var(--lv)}.c-OTHER{background:var(--oth)}.c-PH{background:var(--ph)}.c-WE{background:var(--we)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:8px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.08)}
+.drop{border:2px dashed #b8c2d6;border-radius:14px;padding:36px 20px;text-align:center;background:#fff}
+.drop.over{background:#eef4ff;border-color:var(--acc)}
+.heat td.h{text-align:center;font-variant-numeric:tabular-nums}
+.err{color:#b00020}
+.hide{display:none}
+.bar{height:8px;background:var(--job);border-radius:4px}
+details summary{cursor:pointer}
+@media(max-width:640px){main{padding:10px}.names{columns:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Manpower Studio</h1>
+  <span class="src" id="src"></span>
+  <span class="sp"></span>
+  <button id="btnLoad">Buka workbook</button>
+  <button id="btnClear" class="hide">Buang data</button>
+  <input type="file" id="file" accept=".xlsx" class="hide">
+</header>
+<nav id="nav" class="hide"></nav>
+<main id="main">
+  <div class="drop" id="drop">
+    <p style="font-size:16px;margin-top:0"><b>Buka fail Manpower Tracking (.xlsx)</b></p>
+    <p class="mut">Tarik fail ke sini, atau tekan <b>Buka workbook</b>. Fail dibaca dalam browser ni sahaja, tiada apa dihantar keluar.</p>
+    <p class="mut small">Perlu sheet FULLTIMER dan FREELANCE (format grid 2026).</p>
+    <p id="loadMsg"></p>
+  </div>
+</main>
+<script>
+"use strict";
+/* ---------- tiny xlsx reader (zip + xml, no libraries) ---------- */
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf);
+  let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--){ if(dv.getUint32(i,true)===0x06054b50){e=i;break;} }
+  if(e<0) throw new Error("Bukan fail .xlsx yang sah");
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  const files={}, td=new TextDecoder();
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true);
+    const nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=td.decode(u8.subarray(p+46,p+46+nl));
+    files[name]={meth,csz,off};
+    p+=46+nl+xl+cl;
+  }
+  async function read(name){
+    const f=files[name]; if(!f) return null;
+    const ln=dv.getUint16(f.off+26,true), le=dv.getUint16(f.off+28,true);
+    const data=u8.subarray(f.off+30+ln+le, f.off+30+ln+le+f.csz);
+    if(f.meth===0) return td.decode(data);
+    const ds=new DecompressionStream("deflate-raw");
+    const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+    return td.decode(out);
+  }
+  return {files,read};
+}
+const XP=s=>new DOMParser().parseFromString(s,"application/xml");
+const T=(el,tag)=>el.getElementsByTagNameNS("*",tag);
+function colNum(ref){let c=0;for(const ch of ref){const k=ch.charCodeAt(0);if(k<65||k>90)break;c=c*26+k-64;}return c;}
+async function readWorkbook(buf){
+  const z=await unzip(buf);
+  const wb=XP(await z.read("xl/workbook.xml"));
+  const rels=XP(await z.read("xl/_rels/workbook.xml.rels"));
+  const relMap={}; for(const r of T(rels,"Relationship")) relMap[r.getAttribute("Id")]=r.getAttribute("Target");
+  const sheets={};
+  for(const s of T(wb,"sheet")){
+    const rid=s.getAttribute("r:id")||s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+    let t=relMap[rid]||""; t=t.replace(/^\/?xl\//,"").replace(/^\//,""); sheets[s.getAttribute("name").trim().toUpperCase()]="xl/"+t;
+  }
+  const ssx=await z.read("xl/sharedStrings.xml"); const ss=[];
+  if(ssx){ for(const si of T(XP(ssx),"si")){ let s=""; for(const t of T(si,"t")){ if(t.parentNode.localName!=="rPh") s+=t.textContent; } ss.push(s);} }
+  const stx=await z.read("xl/styles.xml"); const xfFill=[], fillPat=[];
+  if(stx){ const st=XP(stx);
+    const fills=T(st,"fills")[0]; if(fills) for(const f of T(fills,"fill")){const pf=T(f,"patternFill")[0]; fillPat.push(pf?(pf.getAttribute("patternType")||""):"");}
+    const cx=T(st,"cellXfs")[0]; if(cx) for(const x of T(cx,"xf")) xfFill.push(+x.getAttribute("fillId")||0);
+  }
+  async function sheet(name){
+    const path=sheets[name]; if(!path) return null;
+    const x=XP(await z.read(path)); const rows={}; let maxR=0,maxC=0;
+    for(const row of T(x,"row")){
+      const r=+row.getAttribute("r"); const o={}; rows[r]=o; if(r>maxR)maxR=r;
+      for(const c of T(row,"c")){
+        const col=colNum(c.getAttribute("r")); if(col>maxC)maxC=col;
+        const t=c.getAttribute("t"), s=+c.getAttribute("s")||0; const vEl=T(c,"v")[0];
+        let v=null;
+        if(t==="s"&&vEl) v=ss[+vEl.textContent]; else if(t==="inlineStr"){v="";for(const q of T(c,"t"))v+=q.textContent;}
+        else if(t==="str"&&vEl) v=vEl.textContent; else if(t==="b") v=null; else if(t==="e") v=null; else if(vEl) v=+vEl.textContent;
+        o[col]={v,fill:fillPat[xfFill[s]]||""};
+      }
+    }
+    return {rows,maxR,maxC,get(r,c){const o=rows[r];return o&&o[c]?o[c]:null;}};
+  }
+  return {names:Object.keys(sheets),sheet};
+}
+/* ---------- model ---------- */
+const LEAVE_RX=/^(HALF\s*A\s*\/\s*L|[ASUBCHPM]\s*\/\s*L|MC)\b/i;
+const CODE_RX=/AM\s*-?\s*P\s*-\s*(\d{2})\s*-\s*(\d{3})/i;
+const LEAVE_NAME={"A":"Cuti tahunan","S":"Cuti sakit","U":"Cuti tanpa gaji","B":"Cuti kematian","C":"Cuti ehsan","H":"Hospital","P":"Cuti paterniti","M":"Cuti sakit"};
+function classify(text){
+  const t=text.trim().replace(/\s+/g," "); const u=t.toUpperCase();
+  const m=u.match(CODE_RX); const code=m?"AM-P-"+m[1]+"-"+m[2]:null;
+  if(LEAVE_RX.test(u)){ const half=/HALF|-\s*(AM|PM)\b/.test(u); return {cat:"LEAVE",code:null,w:half?0.5:1}; }
+  if(/^(MOB|DEMOB)\b/.test(u)) return {cat:"TRAVEL",code,w:1};
+  if(/^REPORT/.test(u)) return {cat:"REPORT",code,w:1};
+  if(/^(OFFICE|WFH)\b/.test(u)) return {cat:"OFFICE",code,w:1};
+  if(code) return {cat:"JOB",code,w:1};
+  return {cat:"OTHER",code:null,w:1};
+}
+const CAT={JOB:"Di job",TRAVEL:"MOB / DEMOB",REPORT:"Reporting",OFFICE:"Office / WFH",LEAVE:"Cuti",OTHER:"Training / lain-lain",FREE:"Free",PH:"Cuti umum",WE:"Hujung minggu"};
+const CATCOL={JOB:"var(--job)",TRAVEL:"var(--trv)",REPORT:"var(--rep)",OFFICE:"var(--off)",LEAVE:"var(--lv)",OTHER:"var(--oth)",FREE:"var(--free)",PH:"var(--ph)",WE:"var(--we)"};
+
+function excelYear(v){ if(typeof v!=="number"||v<20000) return null; return new Date(Date.UTC(1899,11,30)+v*864e5).getUTCFullYear(); }
+function iso(d){return d.toISOString().slice(0,10);}
+function parseGrid(sh, group, year){
+  // date columns from row 2 day numbers
+  const cols=[]; let month=0, prev=0;
+  for(let c=3;c<=sh.maxC;c++){
+    const cell=sh.get(2,c); const v=cell&&typeof cell.v==="number"?cell.v:null;
+    if(v===null||v<1||v>31||v!==Math.floor(v)) continue;
+    if(v===1&&(month===0||prev>=28)) month++;
+    else if(v!==prev+1) continue;
+    if(month>12) break;
+    prev=v; const d=new Date(Date.UTC(year,month-1,v));
+    if(d.getUTCMonth()!==month-1) continue;
+    cols.push({c,date:iso(d)});
+    if(month===12&&v===31) break;
+  }
+  const people=[]; let section="";
+  for(let r=3;r<=sh.maxR;r++){
+    const a=sh.get(r,1), b=sh.get(r,2);
+    const bv=b&&typeof b.v==="string"?b.v.trim():""; const av=a?a.v:null;
+    if(bv.startsWith("=")) break;
+    if(typeof av!=="number"&&bv){ if(bv.toUpperCase()!=="PERSONNEL") section=bv; continue; }
+    if(typeof av==="number"&&bv){
+      const cells={};
+      for(const {c,date} of cols){ const x=sh.get(r,c); if(x&&typeof x.v==="string"&&x.v.trim()) cells[date]=x.v.trim(); }
+      people.push({name:bv.replace(/\s+/g," "),group,section:niceSection(section),row:r,cells});
+    }
+  }
+  return {cols,people};
+}
+function niceSection(s){const u=s.toUpperCase(); if(u.includes("SMD"))return "SMD"; if(u.includes("INSPECTION"))return "Inspection"; return s||"-";}
+function holidaysFrom(sh, grid){
+  const hol=new Set(); const rows=grid.people.map(p=>p.row);
+  for(const {c,date} of grid.cols){
+    let n=0; for(const r of rows){ const x=sh.get(r,c); if(x&&x.fill==="mediumGray") n++; }
+    if(rows.length&&n>=Math.max(5,rows.length*0.4)) hol.add(date);
+  }
+  return hol;
+}
+async function buildModel(buf, fname){
+  const wb=await readWorkbook(buf);
+  const ft=await wb.sheet("FULLTIMER"), fl=await wb.sheet("FREELANCE");
+  if(!ft&&!fl) throw new Error("Tak jumpa sheet FULLTIMER atau FREELANCE dalam fail ni");
+  const yc=(ft||fl).get(1,1); const year=excelYear(yc&&yc.v)||2026;
+  const out={year,file:fname,loaded:new Date().toISOString(),people:[],holidays:[]};
+  if(ft){ const g=parseGrid(ft,"Fulltimer",year); out.people.push(...g.people); out.holidays=[...holidaysFrom(ft,g)]; }
+  if(fl){ const g=parseGrid(fl,"Freelance",year); out.people.push(...g.people); }
+  out.people.forEach((p,i)=>{p.id=i;});
+  return out;
+}
+/* ---------- derived data ---------- */
+let M=null, D=null;
+function derive(){
+  const year=M.year, hol=new Set(M.holidays);
+  const days=[]; for(let d=new Date(Date.UTC(year,0,1));d.getUTCFullYear()===year;d=new Date(d.getTime()+864e5)) days.push(iso(d));
+  const isWE=ds=>{const w=new Date(ds+"T00:00:00Z").getUTCDay();return w===0||w===6;};
+  const jobs={}; const entries={};
+  for(const p of M.people){
+    p.e={};
+    for(const [date,text] of Object.entries(p.cells)){
+      const k=classify(text); k.text=text; p.e[date]=k;
+      if(k.code){ const j=jobs[k.code]||(jobs[k.code]={code:k.code,texts:{},days:{},people:{},first:date,last:date});
+        j.texts[text]=(j.texts[text]||0)+1; j.days[date]=(j.days[date]||0)+1; j.people[p.id]=(j.people[p.id]||0)+1;
+        if(date<j.first)j.first=date; if(date>j.last)j.last=date; }
+    }
+  }
+  const BAD=/send|pick|collect|retriev|return|mob|review|report/i;
+  for(const j of Object.values(jobs)){
+    const c=Object.entries(j.texts).sort((a,b)=>b[1]-a[1]);
+    const good=c.filter(x=>!BAD.test(x[0])); const t=(good[0]||c[0])[0];
+    j.name=t.replace(CODE_RX,"").replace(/^[\s\-–()@:]+|[\s\-–()@:]+$/g,"").replace(/[()]/g,"").replace(/\s+/g," ").trim()||"-";
+    j.mandays=Object.values(j.people).reduce((a,b)=>a+b,0);
+    j.ft=0;j.fl=0; for(const id of Object.keys(j.people)){ if(M.people[id].group==="Fulltimer")j.ft++; else j.fl++; }
+  }
+  D={days,hol,isWE,jobs};
+}
+function status(p,date){
+  const k=p.e[date]; if(k) return k.cat;
+  if(D.hol.has(date)) return "PH"; if(D.isWE(date)) return "WE"; return "FREE";
+}
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MONTHS=["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
+const DOW=["Ahd","Isn","Sel","Rab","Kha","Jum","Sab"];
+function fmt(ds){const d=new Date(ds+"T00:00:00Z");return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()];}
+function fmtL(ds){const d=new Date(ds+"T00:00:00Z");return DOW[d.getUTCDay()]+", "+d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]+" "+d.getUTCFullYear();}
+function todayIn(){const t=new Date();const s=new Date(t.getTime()-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);return D.days.includes(s)?s:D.days[0];}
+function groupOpts(id,val){return `<select id="${id}"><option value="">Semua</option><option ${val==="Fulltimer"?"selected":""}>Fulltimer</option><option ${val==="Freelance"?"selected":""}>Freelance</option></select>`;}
+function sectionOpts(id,val){const s=[...new Set(M.people.map(p=>p.section))];return `<select id="${id}"><option value="">Semua</option>${s.map(x=>`<option ${x===val?"selected":""}>${esc(x)}</option>`).join("")}</select>`;}
+function pass(p,g,s,q){return (!g||p.group===g)&&(!s||p.section===s)&&(!q||p.name.toLowerCase().includes(q.toLowerCase()));}
+function legend(keys){return `<div class="legend">${keys.map(k=>`<span><i style="background:${CATCOL[k]}"></i>${CAT[k]}</span>`).join("")}</div>`;}
+function csv(name,rows){const s=rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+s],{type:"text/csv"}));a.download=name;a.click();}
+const ST={tab:"today",date:null,from:null,to:null,g:"",s:"",q:"",month:null,hideEmpty:true,officeFree:true,jq:"",person:null,ug:"Fulltimer",open:null};
+/* ---------- views ---------- */
+const TABS=[["today","Hari ini"],["free","Cari orang free"],["cal","Kalendar"],["jobs","Job"],["staff","Staff"],["util","Utilisation"]];
+function render(){
+  $("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${ST.tab===k?"on":""}">${l}</button>`).join("");
+  const v={today:vToday,free:vFree,cal:vCal,jobs:vJobs,staff:vStaff,util:vUtil}[ST.tab];
+  $("#main").innerHTML=v(); bind();
+}
+function vToday(){
+  const d=ST.date; const ppl=M.people.filter(p=>pass(p,ST.g,ST.s,""));
+  const by={}; for(const p of ppl){const s=status(p,d);(by[s]=by[s]||[]).push(p);}
+  const jobsToday={}; for(const p of ppl){const k=p.e[d];if(k&&k.code&&(k.cat==="JOB"||k.cat==="TRAVEL"||k.cat==="REPORT"))(jobsToday[k.code]=jobsToday[k.code]||[]).push(p);}
+  const tile=k=>`<div class="tile" style="--c:${CATCOL[k]}"><b>${(by[k]||[]).length}</b><span>${CAT[k]}</span></div>`;
+  const nm=p=>`<div>${esc(p.name)}<span class="tag">${p.group==="Fulltimer"?"FT":"FL"}</span></div>`;
+  const offday=D.hol.has(d)||D.isWE(d);
+  let h=`<div class="card row"><label>Tarikh</label><input type="date" id="date" value="${d}" min="${D.days[0]}" max="${D.days[D.days.length-1]}">
+  <button data-step="-1">‹</button><button data-step="1">›</button><b>${fmtL(d)}</b>${D.hol.has(d)?'<span class="pill">Cuti umum</span>':""}
+  <span class="sp"></span><label>Kumpulan</label>${groupOpts("g",ST.g)}<label>Unit</label>${sectionOpts("s",ST.s)}</div>
+  <div class="tiles">${["JOB","TRAVEL","REPORT","OFFICE","LEAVE","OTHER"].map(tile).join("")}<div class="tile" style="--c:var(--free)"><b>${(by.FREE||[]).length+(offday?(by.WE||[]).length+(by.PH||[]).length:0)}</b><span>${offday?"Tiada entri":"Free (kosong)"}</span></div></div>`;
+  const codes=Object.keys(jobsToday).sort((a,b)=>jobsToday[b].length-jobsToday[a].length);
+  h+=`<div class="card"><div class="grp">Ikut job (${codes.length})</div>`;
+  if(!codes.length) h+=`<p class="mut">Tiada orang di job pada tarikh ni.</p>`;
+  for(const c of codes){const j=D.jobs[c];const list=jobsToday[c];
+    h+=`<details ${codes.length<=6?"open":""}><summary><b>${esc(c)}</b> ${esc(j.name)} <span class="mut">· ${list.length} orang</span></summary><div class="names">${list.map(p=>{const k=p.e[d];return `<div>${esc(p.name)}<span class="tag">${p.group==="Fulltimer"?"FT":"FL"}</span>${k.cat!=="JOB"?`<span class="tag">${k.cat==="TRAVEL"?(k.text.toUpperCase().startsWith("DEMOB")?"DEMOB":"MOB"):"Report"}</span>`:""}</div>`;}).join("")}</div></details>`;}
+  h+=`</div>`;
+  for(const k of ["TRAVEL","REPORT","OFFICE","LEAVE","OTHER"]){
+    const list=(by[k]||[]).filter(p=>!(p.e[d]&&p.e[d].code&&k!=="OFFICE"));
+    if(!list.length) continue;
+    h+=`<div class="card"><div class="grp">${CAT[k]} (${list.length})</div><div class="names">${list.map(p=>`<div>${esc(p.name)}<span class="tag">${p.group==="Fulltimer"?"FT":"FL"}</span> <span class="mut small">${esc(p.e[d].text)}</span></div>`).join("")}</div></div>`;
+  }
+  const free=(by.FREE||[]).filter(p=>p.group==="Fulltimer");
+  if(!offday) h+=`<div class="card"><div class="grp">Fulltimer free / tiada entri (${free.length})</div><div class="names">${free.map(nm).join("")||'<span class="mut">Tiada</span>'}</div>
+  <p class="mut small">Freelance yang kosong tak disenaraikan di sini (terlalu ramai). Guna tab <b>Cari orang free</b>.</p></div>`;
+  return h;
+}
+function freeCalc(){
+  const days=D.days.filter(x=>x>=ST.from&&x<=ST.to);
+  const ok=s=>s==="FREE"||s==="WE"||s==="PH"||(ST.officeFree&&s==="OFFICE");
+  const res=[];
+  for(const p of M.people){ if(!pass(p,ST.g,ST.s,ST.q)) continue;
+    let busy=0, why={}; for(const d of days){const s=status(p,d); if(!ok(s)){busy++; const k=p.e[d]; const lab=k.code?k.code:CAT[k.cat]; why[lab]=(why[lab]||0)+1;}}
+    const used=Object.keys(p.e).length;
+    res.push({p,busy,why,used});
+  }
+  return {days,res};
+}
+function vFree(){
+  const {days,res}=freeCalc();
+  const full=res.filter(r=>r.busy===0).sort((a,b)=>(a.p.group>b.p.group?1:-1)||b.used-a.used);
+  const part=res.filter(r=>r.busy>0&&r.busy<days.length).sort((a,b)=>a.busy-b.busy).slice(0,60);
+  let h=`<div class="card row"><label>Dari</label><input type="date" id="from" value="${ST.from}"><label>Hingga</label><input type="date" id="to" value="${ST.to}">
+  <span class="mut">${days.length} hari</span><span class="sp"></span><label>Kumpulan</label>${groupOpts("g",ST.g)}<label>Unit</label>${sectionOpts("s",ST.s)}
+  <input id="q" placeholder="Cari nama" value="${esc(ST.q)}"><label><input type="checkbox" id="officeFree" ${ST.officeFree?"checked":""}> Kira Office/WFH sebagai free</label></div>`;
+  if(ST.from>ST.to) return h+`<div class="card err">Tarikh "Dari" lepas "Hingga".</div>`;
+  h+=`<div class="card"><div class="row"><div class="grp">Free sepanjang tempoh (${full.length})</div><span class="sp"></span><button id="csvFree">Export CSV</button></div>
+  <p class="mut small">Free = sel kosong (hujung minggu dan cuti umum dikira free). Freelance yang tak pernah ada entri tahun ni ditanda "tiada rekod".</p>
+  <table><tr><th>Nama</th><th>Kumpulan</th><th>Unit</th><th class="n">Hari berentri setahun</th></tr>
+  ${full.map(r=>`<tr class="click" data-person="${r.p.id}"><td>${esc(r.p.name)}</td><td>${r.p.group}</td><td>${esc(r.p.section)}</td><td class="n">${r.used||'<span class="mut">tiada rekod</span>'}</td></tr>`).join("")}</table></div>`;
+  h+=`<div class="card"><div class="grp">Hampir free (sibuk sebahagian hari)</div><table><tr><th>Nama</th><th>Kumpulan</th><th class="n">Hari sibuk</th><th>Sebab</th></tr>
+  ${part.map(r=>`<tr class="click" data-person="${r.p.id}"><td>${esc(r.p.name)}</td><td>${r.p.group}</td><td class="n">${r.busy}/${days.length}</td><td class="small">${Object.entries(r.why).map(([k,v])=>`<span class="pill">${esc(k)} ${v}h</span>`).join("")}</td></tr>`).join("")||'<tr><td colspan="4" class="mut">Tiada</td></tr>'}</table></div>`;
+  return h;
+}
+function vCal(){
+  const m=ST.month; const days=D.days.filter(x=>+x.slice(5,7)===m);
+  let ppl=M.people.filter(p=>pass(p,ST.g,ST.s,ST.q));
+  if(ST.hideEmpty) ppl=ppl.filter(p=>days.some(d=>p.e[d]));
+  let h=`<div class="card row"><label>Bulan</label><select id="month">${MONTHS.map((x,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${x} ${M.year}</option>`).join("")}</select>
+  <label>Kumpulan</label>${groupOpts("g",ST.g)}<label>Unit</label>${sectionOpts("s",ST.s)}<input id="q" placeholder="Cari nama" value="${esc(ST.q)}">
+  <label><input type="checkbox" id="hideEmpty" ${ST.hideEmpty?"checked":""}> Sembunyi orang yang kosong sebulan</label><span class="mut">${ppl.length} orang</span></div>`;
+  h+=legend(["JOB","TRAVEL","REPORT","OFFICE","LEAVE","OTHER","PH","WE"]);
+  h+=`<div class="cal"><table><tr><th class="nm">Nama</th>${days.map(d=>`<th class="${D.hol.has(d)?"c-PH":D.isWE(d)?"c-WE":""}">${+d.slice(8)}<br><span class="mut">${DOW[new Date(d+"T00:00:00Z").getUTCDay()][0]}</span></th>`).join("")}</tr>`;
+  for(const p of ppl){
+    h+=`<tr><td class="nm" title="${esc(p.name)}"><a href="#" data-person="${p.id}">${esc(p.name)}</a> <span class="tag">${p.group==="Fulltimer"?"FT":"FL"}</span></td>`;
+    for(const d of days){const k=p.e[d]; const s=status(p,d);
+      const lab=k?(k.cat==="LEAVE"?k.text.replace(/\s.*/,"").slice(0,4):k.cat==="TRAVEL"?(k.text.toUpperCase().startsWith("DE")?"D":"M"):k.cat==="REPORT"?"R":k.cat==="OFFICE"?"O":k.code?k.code.slice(-3):"•"):"";
+      h+=`<td class="c-${s==="FREE"?"":s}" title="${esc(fmt(d)+": "+(k?k.text:CAT[s]))}">${esc(lab)}</td>`;}
+    h+=`</tr>`;
+  }
+  return h+`</table></div><p class="mut small">Nombor dalam sel = 3 digit akhir kod job. M/D = MOB/DEMOB, R = report, O = office. Letak tetikus atas sel untuk teks penuh.</p>`;
+}
+function vJobs(){
+  let js=Object.values(D.jobs); const q=ST.jq.toLowerCase();
+  if(q) js=js.filter(j=>(j.code+" "+j.name).toLowerCase().includes(q));
+  js.sort((a,b)=>b.last.localeCompare(a.last)||b.mandays-a.mandays);
+  const mx=Math.max(1,...js.map(j=>j.mandays));
+  let h=`<div class="card row"><input id="jq" placeholder="Cari kod atau nama job" value="${esc(ST.jq)}" style="min-width:260px"><span class="mut">${js.length} job</span><span class="sp"></span><button id="csvJobs">Export CSV</button></div>
+  <div class="card" style="overflow:auto"><table><tr><th>Kod</th><th>Job</th><th>Mula</th><th>Tamat</th><th class="n">FT</th><th class="n">FL</th><th class="n">Man-days</th><th style="width:120px"></th></tr>`;
+  for(const j of js){
+    h+=`<tr class="click" data-job="${j.code}"><td><b>${j.code}</b></td><td>${esc(j.name)}</td><td>${fmt(j.first)}</td><td>${fmt(j.last)}</td><td class="n">${j.ft}</td><td class="n">${j.fl}</td><td class="n">${j.mandays}</td><td><div class="bar" style="width:${Math.round(j.mandays/mx*100)}%"></div></td></tr>`;
+    if(ST.open===j.code){
+      const ppl=Object.entries(j.people).map(([id,n])=>{const p=M.people[id];const ds=Object.keys(p.e).filter(d=>p.e[d].code===j.code).sort();return {p,n,a:ds[0],b:ds[ds.length-1]};}).sort((a,b)=>b.n-a.n);
+      h+=`<tr><td></td><td colspan="7"><table><tr><th>Nama</th><th>Kumpulan</th><th>Dari</th><th>Hingga</th><th class="n">Hari</th></tr>${ppl.map(x=>`<tr class="click" data-person="${x.p.id}"><td>${esc(x.p.name)}</td><td>${x.p.group}</td><td>${fmt(x.a)}</td><td>${fmt(x.b)}</td><td class="n">${x.n}</td></tr>`).join("")}</table></td></tr>`;
+    }
+  }
+  return h+`</table><p class="mut small">Man-days = semua sel yang ada kod job (termasuk MOB/DEMOB/report yang ada kod). Tekan baris untuk tengok siapa.</p></div>`;
+}
+function monthStats(p){
+  const rows=MONTHS.map(()=>({JOB:0,TRAVEL:0,REPORT:0,OFFICE:0,LEAVE:0,OTHER:0,wd:0}));
+  for(const d of D.days){const m=+d.slice(5,7)-1; if(!D.isWE(d)&&!D.hol.has(d)) rows[m].wd++; const k=p.e[d]; if(k) rows[m][k.cat]+=k.w;}
+  return rows;
+}
+function vStaff(){
+  const ppl=M.people.filter(p=>pass(p,ST.g,ST.s,"")).sort((a,b)=>a.name.localeCompare(b.name));
+  if(ST.person==null||!ppl.some(p=>p.id===ST.person)) ST.person=(ppl[0]||{}).id;
+  const p=M.people[ST.person];
+  let h=`<div class="card row"><label>Kumpulan</label>${groupOpts("g",ST.g)}<label>Unit</label>${sectionOpts("s",ST.s)}<label>Staff</label><select id="person">${ppl.map(x=>`<option value="${x.id}" ${x.id===ST.person?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>`;
+  if(!p) return h;
+  const ms=monthStats(p); const tot={JOB:0,TRAVEL:0,REPORT:0,OFFICE:0,LEAVE:0,OTHER:0,wd:0}; ms.forEach(r=>{for(const k in tot)tot[k]+=r[k];});
+  h+=`<div class="tiles">${["JOB","TRAVEL","REPORT","OFFICE","LEAVE","OTHER"].map(k=>`<div class="tile" style="--c:${CATCOL[k]}"><b>${tot[k]}</b><span>${CAT[k]} (hari)</span></div>`).join("")}</div>`;
+  h+=`<div class="card" style="overflow:auto"><div class="grp">${esc(p.name)} <span class="tag">${p.group}</span><span class="tag">${esc(p.section)}</span></div><table><tr><th>Bulan</th>${["JOB","TRAVEL","REPORT","OFFICE","LEAVE","OTHER"].map(k=>`<th class="n">${CAT[k]}</th>`).join("")}<th class="n">Hari kerja</th></tr>
+  ${ms.map((r,i)=>`<tr><td>${MONTHS[i]}</td>${["JOB","TRAVEL","REPORT","OFFICE","LEAVE","OTHER"].map(k=>`<td class="n">${r[k]||'<span class="mut">-</span>'}</td>`).join("")}<td class="n mut">${r.wd}</td></tr>`).join("")}</table></div>`;
+  const jl={}; for(const [d,k] of Object.entries(p.e)) if(k.code){const j=jl[k.code]||(jl[k.code]={n:0,a:d,b:d});j.n++;if(d<j.a)j.a=d;if(d>j.b)j.b=d;}
+  h+=`<div class="card"><div class="grp">Job tahun ni (${Object.keys(jl).length})</div><table><tr><th>Kod</th><th>Job</th><th>Dari</th><th>Hingga</th><th class="n">Hari</th></tr>
+  ${Object.entries(jl).sort((a,b)=>a[1].a.localeCompare(b[1].a)).map(([c,x])=>`<tr class="click" data-job="${c}"><td>${c}</td><td>${esc(D.jobs[c].name)}</td><td>${fmt(x.a)}</td><td>${fmt(x.b)}</td><td class="n">${x.n}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">Tiada</td></tr>'}</table></div>`;
+  const lv=Object.entries(p.e).filter(([d,k])=>k.cat==="LEAVE"||k.cat==="OTHER").sort();
+  if(lv.length) h+=`<div class="card"><details><summary class="grp">Cuti dan lain-lain (${lv.length} hari)</summary><table>${lv.map(([d,k])=>`<tr><td>${fmtL(d)}</td><td>${esc(k.text)}</td></tr>`).join("")}</table></details></div>`;
+  return h;
+}
+function vUtil(){
+  const ppl=M.people.filter(p=>pass(p,ST.ug,ST.s,"")&&Object.keys(p.e).length);
+  const rows=ppl.map(p=>{const ms=monthStats(p);return {p,ms,job:ms.map(r=>r.JOB+r.TRAVEL+r.REPORT),total:ms.reduce((a,r)=>a+r.JOB+r.TRAVEL+r.REPORT,0)};}).sort((a,b)=>b.total-a.total);
+  const wd=monthStats({e:{}}).map(r=>r.wd);
+  const colTot=MONTHS.map((_,i)=>rows.reduce((a,r)=>a+r.job[i],0));
+  const heat=(v,w)=>{if(!v)return "";const x=Math.min(1,v/Math.max(1,w));return `background:rgba(31,56,100,${(0.08+x*0.6).toFixed(2)});color:${x>0.6?"#fff":"inherit"}`;};
+  let h=`<div class="card row"><label>Kumpulan</label><select id="ug"><option ${ST.ug==="Fulltimer"?"selected":""}>Fulltimer</option><option ${ST.ug==="Freelance"?"selected":""}>Freelance</option></select>
+  <label>Unit</label>${sectionOpts("s",ST.s)}<span class="mut">${rows.length} orang ada entri</span><span class="sp"></span><button id="csvUtil">Export CSV</button></div>
+  <div class="card" style="overflow:auto"><p class="mut small" style="margin-top:0">Hari di lapangan sebulan = hari job + MOB/DEMOB + reporting. Warna lebih gelap = lebih hampir/lebih dari hari kerja bulan tu.</p>
+  <table class="heat"><tr><th>Nama</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join("")}<th class="n">Jumlah</th></tr>
+  <tr><td class="mut small">Hari kerja (Isn-Jum)</td>${wd.map(x=>`<td class="h mut small">${x}</td>`).join("")}<td></td></tr>
+  ${rows.map(r=>`<tr class="click" data-person="${r.p.id}"><td>${esc(r.p.name)}</td>${r.job.map((v,i)=>`<td class="h" style="${heat(v,wd[i])}">${v||""}</td>`).join("")}<td class="n"><b>${r.total}</b></td></tr>`).join("")}
+  <tr><td><b>Jumlah</b></td>${colTot.map(v=>`<td class="h"><b>${v}</b></td>`).join("")}<td class="n"><b>${colTot.reduce((a,b)=>a+b,0)}</b></td></tr></table></div>`;
+  return h;
+}
+/* ---------- events ---------- */
+function bind(){
+  const on=(sel,ev,fn)=>{const el=$(sel);if(el)el.addEventListener(ev,fn);};
+  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{ST.tab=b.dataset.t;render();});
+  on("#date","change",e=>{if(e.target.value){ST.date=e.target.value;render();}});
+  document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{const i=D.days.indexOf(ST.date)+(+b.dataset.step);if(D.days[i]){ST.date=D.days[i];render();}});
+  on("#g","change",e=>{ST.g=e.target.value;render();}); on("#s","change",e=>{ST.s=e.target.value;render();});
+  on("#ug","change",e=>{ST.ug=e.target.value;render();});
+  on("#from","change",e=>{if(e.target.value){ST.from=e.target.value;render();}}); on("#to","change",e=>{if(e.target.value){ST.to=e.target.value;render();}});
+  on("#officeFree","change",e=>{ST.officeFree=e.target.checked;render();}); on("#hideEmpty","change",e=>{ST.hideEmpty=e.target.checked;render();});
+  on("#month","change",e=>{ST.month=+e.target.value;render();}); on("#person","change",e=>{ST.person=+e.target.value;render();});
+  const typing=(sel,key)=>on(sel,"input",e=>{ST[key]=e.target.value;clearTimeout(bind.t);bind.t=setTimeout(()=>{render();const el=$(sel);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}},250);});
+  typing("#q","q"); typing("#jq","jq");
+  document.querySelectorAll("[data-person]").forEach(el=>el.onclick=e=>{e.preventDefault();ST.person=+el.dataset.person;ST.g="";ST.s="";ST.tab="staff";render();window.scrollTo(0,0);});
+  document.querySelectorAll("[data-job]").forEach(el=>el.onclick=()=>{const c=el.dataset.job;ST.open=ST.tab==="jobs"&&ST.open===c?null:c;ST.tab="jobs";render();});
+  on("#csvFree","click",()=>{const {res}=freeCalc();csv(`free_${ST.from}_${ST.to}.csv`,[["Nama","Kumpulan","Unit","Hari sibuk"],...res.filter(r=>r.busy===0).map(r=>[r.p.name,r.p.group,r.p.section,0])]);});
+  on("#csvJobs","click",()=>csv("jobs.csv",[["Kod","Job","Mula","Tamat","FT","FL","Man-days"],...Object.values(D.jobs).map(j=>[j.code,j.name,j.first,j.last,j.ft,j.fl,j.mandays])]));
+  on("#csvUtil","click",()=>{const ppl=M.people.filter(p=>pass(p,ST.ug,ST.s,""));csv(`utilisation_${ST.ug}.csv`,[["Nama",...MONTHS,"Jumlah"],...ppl.map(p=>{const j=monthStats(p).map(r=>r.JOB+r.TRAVEL+r.REPORT);return [p.name,...j,j.reduce((a,b)=>a+b,0)];})]);});
+}
+/* ---------- load ---------- */
+const KEY="manpower_studio_v1";
+function start(model,save){
+  M=model; derive();
+  ST.date=todayIn(); ST.from=ST.date; const t=D.days.indexOf(ST.date); ST.to=D.days[Math.min(D.days.length-1,t+6)]; ST.month=+ST.date.slice(5,7);
+  $("#src").textContent=`${M.file} · ${M.people.filter(p=>p.group==="Fulltimer").length} fulltimer, ${M.people.filter(p=>p.group==="Freelance").length} freelance · ${Object.keys(D.jobs).length} job`;
+  $("#nav").classList.remove("hide"); $("#btnClear").classList.remove("hide"); $("#btnLoad").textContent="Tukar workbook";
+  if(save){ try{ const slim={...M,people:M.people.map(({name,group,section,row,cells})=>({name,group,section,row,cells}))}; localStorage.setItem(KEY,JSON.stringify(slim)); }catch(e){ console.warn("cache",e); } }
+  render();
+}
+async function loadFile(f){
+  const msg=$("#loadMsg"); if(msg) msg.textContent="Membaca "+f.name+" ...";
+  try{ const m=await buildModel(await f.arrayBuffer(), f.name);
+    if(!m.people.length) throw new Error("Tiada nama staff dijumpai dalam grid");
+    start(m,true);
+  }catch(e){ console.error(e); if($("#loadMsg")) $("#loadMsg").innerHTML=`<span class="err">${esc(e.message||e)}</span>`; else alert(e.message||e); }
+}
+$("#btnLoad").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{const f=e.target.files[0]; if(f) loadFile(f); e.target.value="";};
+$("#btnClear").onclick=()=>{ if(confirm("Buang data workbook dari browser ni?")){ localStorage.removeItem(KEY); location.reload(); } };
+document.addEventListener("dragover",e=>{e.preventDefault();const d=$("#drop");if(d)d.classList.add("over");});
+document.addEventListener("dragleave",()=>{const d=$("#drop");if(d)d.classList.remove("over");});
+document.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0]; if(f) loadFile(f);});
+try{ const c=localStorage.getItem(KEY); if(c){ const m=JSON.parse(c); m.people.forEach((p,i)=>p.id=i); start(m,false);} }catch(e){ localStorage.removeItem(KEY); }
+</script>
+</body>
+</html>
