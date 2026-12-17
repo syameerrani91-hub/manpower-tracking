@@ -176,12 +176,12 @@ function block(b, avail, model, topMargin) {
       for (const row of b.rows) {
         const two = row.length === 2;
         const cw = two ? avail * 0.48 : avail * 0.54;
-        const h = two ? 195 : 225;
+        const h = b.h ? (two ? b.h : b.h + 20) : two ? 195 : 225;
         const t = {
           table: { widths: row.map(() => cw - 6.75), body: [row.map((it) => photoCell(it, cw, h)), row.map((it) => ({ text: it.caption, alignment: 'center', fontSize: 10, margin: [0, 3, 0, 3] }))] },
           layout: { ...LINE, paddingTop: () => 0, paddingBottom: () => 0 },
         };
-        out.push({ ...center(t, cw * row.length, avail), unbreakable: true, margin: [0, 0, 0, 14] });
+        out.push({ ...center(t, cw * row.length, avail), unbreakable: true, margin: [0, 0, 0, b.h ? 8 : 14] });
       }
       return { stack: out };
     }

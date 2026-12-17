@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { uiDateTime } from '../lib/calc.js';
 import { Card, Badge, Area, Text, GridEditor, ListEditor, Field } from './ui.jsx';
 import { PR_SECTIONS, FR_SECTIONS, TOKENS, DEFAULT_FR_TEXT, DEFAULT_PR_TEXT, resolveTokens, uid } from '../lib/model.js';
 import { buildReport } from '../lib/reportModel.js';
@@ -104,13 +105,19 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
           <button className={type === 'FR' ? 'on' : ''} disabled={!p.finalCreated} title={p.finalCreated ? '' : 'Create the final dataset in PR → FR Comparison first'} onClick={() => setType('FR')}>Final Report</button>
         </div>
       </div>
+      {meta?.draft && (
+        <div className="draft-banner">
+          <span className="draft-tag">DRAFT</span>
+          <div><b>This {type === 'FR' ? 'Final' : 'Preliminary'} Report cannot be issued yet.</b> {meta.errors} QC error(s){type === 'FR' ? ' and/or final data approval' : ''} must be resolved. Exports are watermarked "DRAFT" for internal review only.</div>
+          <button className="btn small" onClick={() => setView('qc')}>Open QC →</button>
+        </div>
+      )}
       <div className="export-bar">
-        <button className="btn primary" disabled={!!busy} onClick={() => exportAs('pdf')}>⬇ {type} – PDF</button>
-        <button className="btn primary" disabled={!!busy} onClick={() => exportAs('docx')}>⬇ {type} – Word (.docx)</button>
+        <button className={`btn ${meta?.draft ? '' : 'primary'}`} disabled={!!busy} onClick={() => exportAs('pdf')}>⬇ {type} – PDF</button>
+        <button className={`btn ${meta?.draft ? '' : 'primary'}`} disabled={!!busy} onClick={() => exportAs('docx')}>⬇ {type} – Word (.docx)</button>
         <button className="btn" disabled={!!busy} onClick={() => exportAs('xlsx')}>⬇ Inspection data – Excel</button>
         <span className="sep" />
-        {meta && (meta.draft ? <Badge kind="red">DRAFT – {meta.errors} QC error(s){type === 'FR' ? ' / approval pending' : ''}</Badge> : <Badge kind="green">Ready to issue</Badge>)}
-        {meta && <button className="btn small ghost" onClick={() => setView('qc')}>QC details →</button>}
+        {meta && !meta.draft && <Badge kind="green">Ready to issue</Badge>}
         <span className="grow" />
         {busy && <span className="busy">{busy}</span>}
       </div>
@@ -119,7 +126,7 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
           <Card title="Report style">
             <div className="seg">
               {[['modern', 'Modern (client-friendly)'], ['classic', 'Classic (Velosi standard)']].map(([k, l]) => (
-                <button key={k} className={`btn small ${(p.options.template || 'modern') === k ? 'primary' : 'ghost'}`} onClick={() => update((d) => { d.options.template = k; })}>{l}</button>
+                <button key={k} className={`btn small ${(p.options.template || 'modern') === k ? 'primary' : ''}`} onClick={() => update((d) => { d.options.template = k; })}>{l}</button>
               ))}
             </div>
             <p className="muted small">Modern adds a results dashboard, key findings, plain-language legend and per-support summary banners. Classic matches the original layout.</p>
@@ -173,7 +180,7 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
             {!p.generated.length ? <div className="muted small">None yet.</div> : (
               <table className="tbl compact">
                 <tbody>{p.generated.map((g) => (
-                  <tr key={g.id}><td>{g.fileName}{g.draft && <> <Badge kind="red">draft</Badge></>}</td><td className="small">{new Date(g.at).toLocaleString()}</td>
+                  <tr key={g.id}><td>{g.fileName}{g.draft && <> <Badge kind="red">draft</Badge></>}</td><td className="small">{uiDateTime(g.at)}</td>
                     <td><button className="btn tiny" onClick={async () => { const b = await getBlob(g.blobId); if (b) download(b, g.fileName); else toast('File no longer stored', 'error'); }}>Download</button></td></tr>
                 ))}</tbody>
               </table>

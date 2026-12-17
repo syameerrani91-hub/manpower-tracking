@@ -1,7 +1,7 @@
 :root {
   --navy: #13294b; --navy-2: #1f3d6b; --navy-3: #2d5597; --accent: #2b6cb0;
-  --grey-0: #f6f7f9; --grey-1: #eceef2; --grey-2: #d9dde4; --grey-3: #a7afbd; --grey-4: #6b7385; --text: #1c2330;
-  --red: #c62828; --red-bg: #fdecec; --amber: #b26a00; --amber-bg: #fff4dd; --green: #2e7d32; --green-bg: #e8f5e9; --blue-bg: #e7effa;
+  --grey-0: #f6f7f9; --grey-1: #eceef2; --grey-2: #d9dde4; --grey-3: #a7afbd; --grey-4: #5d6577; --text: #1c2330;
+  --red: #c62828; --red-bg: #fdecec; --amber: #8a5300; --amber-bg: #fff4dd; --green: #2e7d32; --green-bg: #e8f5e9; --blue-bg: #e7effa;
   --radius: 6px;
   font-family: 'Segoe UI', Roboto, -apple-system, Helvetica, Arial, sans-serif; font-size: 13.5px; color: var(--text);
 }
@@ -45,7 +45,7 @@ nav { padding: 10px 8px; flex: 1; overflow-y: auto; }
 .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; } .btn.primary:hover:not(:disabled) { background: var(--navy-3); }
 .btn.danger { color: var(--red); } .btn.danger:hover:not(:disabled) { background: var(--red-bg); border-color: var(--red); }
 .btn.ghost { border-color: transparent; background: transparent; }
-.btn.small { padding: 4px 9px; font-size: 12px; } .btn.tiny { padding: 2px 6px; font-size: 11px; }
+.btn.small { padding: 6px 11px; font-size: 12px; min-height: 30px; } .btn.tiny { padding: 4px 8px; font-size: 11.5px; min-height: 26px; }
 input, select, textarea { font: inherit; font-size: 13px; border: 1px solid var(--grey-2); border-radius: 4px; padding: 6px 8px; background: #fff; color: var(--text); width: 100%; }
 input:focus, select:focus, textarea:focus { outline: 2px solid #2b6cb055; border-color: var(--accent); }
 input[type=checkbox] { width: auto; } input[type=color] { width: 44px; padding: 1px; height: 28px; }
@@ -184,3 +184,20 @@ input.req { border-color: var(--red); background: #fff8f8; }
 
 @media (max-width: 1200px) { .photo-layout { grid-template-columns: 200px 1fr; } .pl-lib { grid-column: 1 / -1; position: static; } .studio { grid-template-columns: 1fr; } .studio-edit { max-height: none; } }
 .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+::placeholder { color: #767f8f; opacity: 1; }
+.qc-ico { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; margin-right: 8px; color: #fff; }
+.qc-ico-error { background: var(--red); } .qc-ico-warning { background: var(--amber); } .qc-ico-pass { background: var(--green); }
+.qc-card-error { border-left: 4px solid var(--red); } .qc-card-warning { border-left: 4px solid #e0a030; }
+.qc-accepted { background: #fff; border: 1px solid var(--grey-2); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; }
+.qc-accepted summary { cursor: pointer; font-weight: 600; color: var(--navy); display: flex; align-items: center; gap: 4px; }
+.qc-accepted .qc-list { margin-top: 10px; } .qc-accepted-i { color: var(--grey-4); }
+.draft-banner { display: flex; align-items: center; gap: 12px; background: var(--red-bg); border: 1px solid #f3b4b4; border-left: 5px solid var(--red); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; color: #7f1d1d; font-size: 13px; }
+.draft-banner > div { flex: 1; }
+.draft-tag { background: var(--red); color: #fff; font-weight: 800; letter-spacing: .08em; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+.queue-summary { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; flex-wrap: wrap; }
+.queue-list { padding: 4px 0; }
+.queue-row { display: grid; grid-template-columns: 22px minmax(180px, 300px) 1fr auto; align-items: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--grey-1); }
+.queue-row:last-child { border-bottom: 0; }
+.queue-row .qr-name { font-weight: 600; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-row .qr-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-row.qs-error, .queue-row.qs-duplicate { background: #fffaf0; } .queue-row.qs-error .qr-note, .queue-row.qs-duplicate .qr-note { white-space: normal; }

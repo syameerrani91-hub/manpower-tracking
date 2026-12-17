@@ -34,7 +34,9 @@ function img(i, maxWpt, maxHpt) {
 function cellParas(c, size, align, keep) {
   const a = ALIGN[c.align || align] || AlignmentType.CENTER;
   if (c.pageRef) return [new Paragraph({ alignment: a, children: [new PageReference(c.pageRef)] })];
-  const lines = c.runs ? [c.runs] : String(c.text ?? '').split('\n').map((t) => [{ text: t }]);
+  let lines;
+  if (c.runs) { lines = [[]]; for (const r of c.runs) String(r.text ?? '').split('\n').forEach((t, k) => { if (k) lines.push([]); if (t) lines[lines.length - 1].push({ ...r, text: t }); }); }
+  else lines = String(c.text ?? '').split('\n').map((t) => [{ text: t }]);
   return lines.map((rs) => new Paragraph({ alignment: a, keepNext: !!keep, spacing: { after: 0, before: 0 }, children: rs.map((r) => run(r.text, { size: c.size || size, bold: c.bold, color: r.color || c.color })) }));
 }
 
@@ -65,10 +67,10 @@ function table(b, avail) {
   return new Table({ width: { size: widths.reduce((a, x) => a + x, 0), type: WidthType.DXA }, columnWidths: widths, alignment: AlignmentType.CENTER, rows: [...(b.header || []).map((r) => mk(r, true)), ...(b.body || []).map((r, ri) => mk(r, false, ri))] });
 }
 
-function photoTable(row, avail) {
+function photoTable(row, avail, hh) {
   const two = row.length === 2;
   const cw = two ? avail * 0.48 : avail * 0.54;
-  const h = two ? 195 : 225;
+  const h = hh ? (two ? hh : hh + 20) : two ? 195 : 225;
   const cell = (children, fill) => new TableCell({ children, borders, width: { size: Math.round(cw * TW), type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, shading: fill ? { fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 80, bottom: 80, left: 60, right: 60 } });
   const imgs = row.map((it) => it.missing
     ? cell([para([run('PHOTO MISSING', { bold: true, color: '#C00000', size: 11 })], { align: AlignmentType.CENTER, before: 1200, after: 60 }), para([run(`${it.caption} - Pending Verification`, { color: '#C00000', size: 8 })], { align: AlignmentType.CENTER, after: 1200 })], 'FFF4F4')
@@ -131,11 +133,11 @@ function blocks(b, avail) {
       const r = run(b.text, { bold: true, size: 11, underline: b.underline });
       return [para([b.id ? new Bookmark({ id: b.id, children: [r] }) : r], { align: b.center ? AlignmentType.CENTER : AlignmentType.LEFT, before: 120, after: 160, keepNext: true })];
     }
-    case 'para': return [para([run(b.text, { bold: b.bold, size: b.size || 10, color: b.color })], { align: b.justify ? AlignmentType.JUSTIFIED : AlignmentType.LEFT, line: 360 })];
+    case 'para': return [para([run(b.text, { bold: b.bold, size: b.size || 10, color: b.color })], { align: b.justify ? AlignmentType.JUSTIFIED : AlignmentType.LEFT, line: b.size && b.size < 9 ? 250 : 360, after: b.size && b.size < 9 ? 60 : 120 })];
     case 'bullets': return b.items.map((t) => para([run(t)], { bullet: true, align: AlignmentType.JUSTIFIED, line: 360, after: 60 }));
     case 'spacer': return [para([], { after: Math.round((b.h || 0) * TW) })];
     case 'table': return [table(b, avail), para([], { after: 60 })];
-    case 'photos': return b.rows.flatMap((row) => [photoTable(row, avail), para([], { after: 200 })]);
+    case 'photos': return b.rows.flatMap((row) => [photoTable(row, avail, b.h), para([], { after: b.h ? 100 : 200 })]);
     case 'scan': {
       const out = [para([run(b.title)], { after: 240, keepNext: true })];
       if (b.missing) out.push(para([run('CUPS SCAN IMAGE MISSING - Pending Verification', { bold: true, color: '#C00000', size: 12 })], { align: AlignmentType.CENTER, before: 2400, after: 2400 }));

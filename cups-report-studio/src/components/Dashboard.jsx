@@ -1,4 +1,5 @@
 import React from 'react';
+import { uiDate, uiDateTime } from '../lib/calc.js';
 import { newProject, demoProject, uid } from '../lib/model.js';
 import { saveProject, deleteProject, exportProjectBackup, importProjectBackup, getBlob, putBlob, allBlobIds } from '../lib/db.js';
 import { download, templateWorkbook } from '../lib/xlsxExport.js';
@@ -61,14 +62,14 @@ export default function Dashboard({ projects, refresh, open, toast }) {
                 <tr key={p.id}>
                   <td><a className="link" onClick={() => open(p.id)}>{p.info.projectNo || <i>Untitled</i>}</a></td>
                   <td>{p.info.clientName}<div className="muted small">{p.info.platform}</div></td>
-                  <td className="small">{p.info.startDate} → {p.info.endDate}</td>
+                  <td className="small">{uiDate(p.info.startDate)} → {uiDate(p.info.endDate)}</td>
                   <td>{p.points.length}<div className="muted small">{p.photos.length} images</div></td>
                   <td>
                     <Badge kind={(p.generated || []).some((g) => g.type === 'PR') ? 'green' : 'grey'}>PR</Badge>{' '}
                     <Badge kind={(p.generated || []).some((g) => g.type === 'FR') ? 'green' : p.finalCreated ? 'amber' : 'grey'}>FR</Badge>
                   </td>
                   <td><Badge kind={p.status === 'Draft' ? 'grey' : p.status === 'Pending Review' ? 'amber' : 'green'}>{p.status}</Badge></td>
-                  <td className="small">{new Date(p.updatedAt).toLocaleString()}</td>
+                  <td className="small">{uiDateTime(p.updatedAt)}</td>
                   <td className="nowrap">
                     <button className="btn small primary" onClick={() => open(p.id)}>Open</button>{' '}
                     <button className="btn small" onClick={() => duplicate(p)}>Duplicate</button>{' '}

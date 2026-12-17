@@ -131,3 +131,17 @@ export function shortDate(iso) {
   const [y, m, d] = iso.split('-');
   return d && m && y ? `${d}/${m}/${y}` : iso;
 }
+
+// UI date/time: "13 May 2025" / "13 May 2025, 09:15" - unambiguous for any locale.
+const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function uiDate(v) {
+  if (!v) return '';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+  if (isNaN(d)) return String(v);
+  return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`;
+}
+export function uiDateTime(v) {
+  const d = new Date(v);
+  if (!v || isNaN(d)) return '';
+  return `${uiDate(v)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

@@ -113,3 +113,16 @@ test('import matches "UNKNOWN/" prefixed line numbers by tag', async () => {
   const p = demoProject();
   assert.equal(findPoint(p, '50-PL-04605-251490X', 'PS-1')?.lineNo, 'UNKNOWN/50-PL-04605-251490X');
 });
+
+test('a wall-loss calculation mismatch is only accepted with a verification note', () => {
+  const p = demoProject();
+  const pt = p.points.find((x) => x.lineNo === '100-VH-63202');
+  const f = p.final[pt.id];
+  const calcIssue = () => runQC(p, 'FR').issues.find((i) => i.check === 'calc' && i.pointId === pt.id && /reported wall loss/.test(i.message));
+  f.verified = true; f.verifiedNote = '';
+  assert.equal(calcIssue().level, 'error', 'verified without a note (e.g. bulk verify) must stay an error');
+  f.verifiedNote = 'Final UT re-measured on site';
+  const qc = runQC(p, 'FR');
+  assert.equal(calcIssue().level, 'accepted');
+  assert.equal(qc.warnings, qc.issues.filter((i) => i.level === 'warning').length, 'accepted items are not counted as warnings');
+});

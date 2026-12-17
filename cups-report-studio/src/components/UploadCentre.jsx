@@ -4,7 +4,7 @@ import { fileKind, readSpreadsheet, readPdf, readDocx, detectMetadata, detectHea
 import { applyImport, normaliseImportedValues, uid, catLabel } from '../lib/model.js';
 import { putBlob, getBlob, deleteBlob } from '../lib/db.js';
 import { sha256, inferCategory, inferPoint, imageSize } from '../lib/images.js';
-import { normPoint } from '../lib/calc.js';
+import { normPoint, uiDate, uiDateTime } from '../lib/calc.js';
 import { download } from '../lib/xlsxExport.js';
 
 export default function UploadCentre({ project: p, update, toast, setView }) {
@@ -77,9 +77,19 @@ export default function UploadCentre({ project: p, update, toast, setView }) {
         <div className="muted small">Tip: name photos like <code>300-PL-04515_PS1_general.jpg</code> / <code>..._bottom</code> / <code>..._access</code> / <code>..._scan.png</code> for automatic suggestions.</div>
       </DropZone>
 
-      {queue.map((it) => (
+      {queue.length > 0 && (() => {
+        const n = (s) => queue.filter((q) => q.status === s).length;
+        const parts = [['done', 'done', 'green'], ['review', 'to verify', 'amber'], ['processing', 'processing', 'blue'], ['duplicate', 'duplicate skipped', 'amber'], ['error', 'error', 'red']].filter(([k]) => n(k));
+        return <div className="queue-summary"><b>{queue.length} file(s) this session</b>{parts.map(([k, l, c]) => <Badge key={k} kind={c}>{n(k)} {l}</Badge>)}</div>;
+      })()}
+      {queue.filter((it) => it.status === 'review').map((it) => (
         <QueueItem key={it.id} it={it} p={p} update={update} toast={toast} setView={setView} addImage={addImage} />
       ))}
+      {queue.some((it) => it.status !== 'review') && (
+        <div className="card queue-list">
+          {queue.filter((it) => it.status !== 'review').map((it) => <QueueItem key={it.id} it={it} p={p} update={update} toast={toast} setView={setView} addImage={addImage} compact />)}
+        </div>
+      )}
 
       <Card title={`Supporting documents (${p.files.length})`}>
         {!p.files.length ? <div className="empty">No documents uploaded yet.</div> : (
@@ -90,7 +100,7 @@ export default function UploadCentre({ project: p, update, toast, setView }) {
                 <tr key={f.id}>
                   <td>{f.name}</td><td><Badge>{f.kind}</Badge></td><td className="small">{(f.size / 1024).toFixed(0)} KB</td>
                   <td className="small">{f.extracted ? `${f.extracted.tables} table(s), ${Object.keys(f.extracted.meta || {}).length} field(s)` : '—'}{f.imported ? <div className="muted">{f.imported}</div> : null}</td>
-                  <td className="small">{new Date(f.uploadedAt).toLocaleString()}</td>
+                  <td className="small">{uiDateTime(f.uploadedAt)}</td>
                   <td className="nowrap">
                     <button className="btn small" onClick={async () => { const b = await getBlob(f.blobId); if (b) download(b, f.name); }}>Download</button>{' '}
                     <button className="btn small" onClick={async () => { const b = await getBlob(f.blobId); if (b) onFiles([new File([b], f.name)]); }}>Re-extract</button>{' '}
@@ -106,9 +116,17 @@ export default function UploadCentre({ project: p, update, toast, setView }) {
   );
 }
 
-function QueueItem({ it, p, update, toast, setView, addImage }) {
+function QueueItem({ it, p, update, toast, setView, addImage, compact }) {
   const icon = { spreadsheet: '▦', pdf: '▤', docx: '▤', image: '▣', other: '▢' }[it.kind];
   const st = { processing: ['blue', 'Processing…'], review: ['amber', 'Verify extracted data'], done: ['green', 'Done'], duplicate: ['amber', 'Duplicate skipped'], error: ['red', 'Error'] }[it.status];
+  if (compact) return (
+    <div className={`queue-item queue-row qs-${it.status}`}>
+      <span className="qi-icon">{icon}</span>
+      <span className="qr-name" title={it.file.name}>{it.file.name}</span>
+      <span className="qr-note small muted" title={it.note || ''}>{it.note}</span>
+      <Badge kind={st[0]}>{st[1]}</Badge>
+    </div>
+  );
   return (
     <Card className="queue-item" title={<span><span className="qi-icon">{icon}</span> {it.file.name}</span>} actions={<Badge kind={st[0]}>{st[1]}</Badge>}>
       {it.note && <div className="small">{it.note}</div>}
@@ -148,7 +166,7 @@ function ReviewPanel({ it, p, update, toast, setView, addImage }) {
     update((d) => {
       applyImport(d, rows, target, mode, it.file.name);
       const f = d.files.find((x) => x.id === it.fileId);
-      if (f) f.imported = `${rows.length} row(s) imported to ${target === 'final' ? 'Final' : 'Preliminary'} dataset on ${new Date().toLocaleDateString()}`;
+      if (f) f.imported = `${rows.length} row(s) imported to ${target === 'final' ? 'Final' : 'Preliminary'} dataset on ${uiDate(new Date().toISOString())}`;
     });
     setResult(rep);
     toast(`Imported: ${rep.added} new, ${rep.updated} updated${rep.conflicts.length ? `, ${rep.conflicts.length} protected value(s) kept` : ''}`);

@@ -1,9 +1,9 @@
 // Builds a renderer-neutral report model from project data. Both the PDF and
 // the Word exporters render this same model, so preview == PDF == Word content.
 import { parsePercent, parseNum, isBlank, longDate, describeBand, bandFor, PENDING, detectClassText, classify, DEFAULT_CRITERIA } from './calc.js';
-import { recordClass, orderedPoints, resolveTokens, catLabel, approvalValid, FR_SECTIONS } from './model.js';
+import { recordClass, orderedPoints, resolveTokens, catLabel, approvalValid, FR_SECTIONS, DEFAULT_PR_TEXT } from './model.js';
 import { reportImage, blobDataUrl } from './images.js';
-import { runQC } from './qc.js';
+import { runQC, diffRecord } from './qc.js';
 
 const RED = '#FF0000';
 const HEAD_FILL = '#D9D9D9';
@@ -28,7 +28,7 @@ export async function buildReport(p, type) {
     template: modern ? 'modern' : 'classic',
     fileBase: (ri.reportNo || `${p.info.projectNo || 'CUPS'}-${type}`).replace(/[^\w.-]+/g, '_') + (ri.revision ? `_Rev${ri.revision}` : ''),
     reportNo: ri.reportNo,
-    headerTitle: isFR ? 'Final Inspection Report' : R(tx.headerTitle),
+    headerTitle: isFR ? 'Final Inspection Report' : modern && (!tx.headerTitle || tx.headerTitle === DEFAULT_PR_TEXT.headerTitle) ? 'Preliminary Inspection Report' : R(tx.headerTitle),
     logos,
     legend: !isFR && !modern && !hidden.has('legend') ? legendTable(p) : null,
     draft: qc.errors > 0 || (isFR && !approvalValid(p)),
@@ -91,7 +91,7 @@ export async function buildReport(p, type) {
 
   if (!hidden.has('toc')) {
     const rows = [];
-    numbered.forEach((s) => { rows.push([{ text: num[s.key] }, { text: '' }, { text: title(s.key) }, { pageRef: `sec_${s.key}` }]); rows.push([{ text: '' }, { text: '' }, { text: '' }, { text: '' }]); });
+    numbered.forEach((s) => { rows.push([{ text: num[s.key] }, { text: '' }, { text: title(s.key) }, { pageRef: `sec_${s.key}` }]); if (!modern) rows.push([{ text: '' }, { text: '' }, { text: '' }, { text: '' }]); });
     model.sections.push({ orientation: 'portrait', header: 'fr', blocks: [
       { t: 'heading', text: 'TABLE OF CONTENTS', center: true, underline: true },
       { t: 'table', widths: [0.6, 0.6, 3.3, 1.4], header: [[{ text: 'Section', bold: true, colSpan: 2 }, { text: '' }, { text: 'Description', bold: true }, { text: 'Page No', bold: true }]], body: rows, align: 'center', size: 10, rowHeight: 14 },
@@ -135,7 +135,7 @@ export async function buildReport(p, type) {
       const rec = p.final[pt.id] || {};
       const blocks = [];
       if (first) { blocks.push({ t: 'heading', text: `${num.details}      ${title('details')}`, id: 'sec_details', toc: true }); first = false; }
-      else blocks.push({ t: 'spacer', h: 24 });
+      else blocks.push({ t: 'spacer', h: modern ? 4 : 24 });
       blocks.push({ t: 'para', text: `${i + 1}) Pipe Support: ${pt.lineNo || PENDING} / ${compactPS(pt.point)}`, size: 10.5 });
       blocks.push({ t: 'spacer', h: 6 });
       if (modern) { blocks.push(banner(p, pt, rec)); blocks.push({ t: 'spacer', h: 8 }); }
@@ -150,9 +150,14 @@ export async function buildReport(p, type) {
       const lower = [];
       lower.push(await slot('access', acc[0]));
       for (const ph of [...acc.slice(1), ...add]) lower.push(await slot(ph.category, ph));
-      blocks.push({ t: 'photos', rows: chunk(items, 2) });
-      blocks.push({ t: 'spacer', h: 14 });
-      blocks.push({ t: 'photos', rows: lower.length === 1 ? [lower] : [[lower[0]], ...chunk(lower.slice(1), 2)] });
+      if (modern) {
+        // Compact 2-column grid: up to four photos sit on the same page as the summary.
+        blocks.push({ t: 'photos', rows: chunk([...items, ...lower], 2), h: 150 });
+      } else {
+        blocks.push({ t: 'photos', rows: chunk(items, 2) });
+        blocks.push({ t: 'spacer', h: 14 });
+        blocks.push({ t: 'photos', rows: lower.length === 1 ? [lower] : [[lower[0]], ...chunk(lower.slice(1), 2)] });
+      }
       model.sections.push({ orientation: 'portrait', header: 'fr', blocks, pointId: pt.id });
 
       const scans = photos('scan');
@@ -306,7 +311,7 @@ function dashboard(p, ds, withLegend, compact) {
     { label: NONE.label, value: cnt.none, fill: NONE.fill, color: NONE.text },
     ...bands.map((b) => ({ label: `${b.label} indication`, value: cnt[b.label], fill: b.fill, color: b.text || '#000000' })),
     { label: 'Restricted / not inspected', value: cnt.restricted + cnt.notinsp, fill: restrictedFill, color: '#B71C1C' },
-  ];
+  ].map((k, i) => (i > 0 && !k.value ? { ...k, fill: '#F2F4F7', color: '#667085' } : k)); // a zero count should not draw the eye
   const segments = [
     { label: NONE.label, value: cnt.none, fill: NONE.fill },
     ...bands.map((b) => ({ label: b.label, value: cnt[b.label], fill: b.fill })),
@@ -328,18 +333,27 @@ function dashboard(p, ds, withLegend, compact) {
   else {
     findings.sort((a, b) => b.rank - a.rank || b.wl - a.wl);
     const restrictedAction = p.criteria.restrictedAction || DEFAULT_CRITERIA.restrictedAction;
+    let changed = 0;
     const body = findings.map((f, i) => {
+      const pr = ds === 'final' && p.finalCreated ? p.prelim[f.pt.id] : null;
+      const d = pr && f.r ? diffRecord(pr, f.r, p) : null;
+      const prC = d?.differs ? classify2(p, pr) : null;
+      const prWl = pr ? parsePercent(pr.wallLoss) : null;
+      const prLabel = prC ? (prC.key === 'band' ? prC.label : prC.key === 'restricted' ? 'Restricted' : prC.key === 'notinsp' ? 'Not inspected' : prC.key === 'none' ? 'No indication' : 'Pending') : '';
+      if (prC) changed++;
       const band = f.c.key === 'band' ? bands.find((b) => b.label === f.c.label) : null;
       const chip = band ? { text: `${band.label}`, fill: band.fill, color: band.text, bold: true }
         : f.c.key === 'unclassified' ? { text: 'Pending classification', fill: '#FFE0B2', bold: true }
         : { text: f.c.key === 'restricted' ? 'Restricted' : 'Not inspected', fill: restrictedFill, color: '#B71C1C', bold: true };
       return [
         { text: String(i + 1) }, { text: `${f.pt.lineNo} / ${compactPS(f.pt.point)}`, bold: true, align: 'left' }, { text: f.pt.deck || '' },
-        { text: f.wl >= 0 ? `${f.wl}%` : '—' }, chip,
+        prC ? { runs: [{ text: f.wl >= 0 ? `${f.wl}%` : '—' }, { text: `\n(PR ${prWl !== null ? prWl + '%' : '—'})`, color: '#667085' }] } : { text: f.wl >= 0 ? `${f.wl}%` : '—' },
+        prC && prLabel !== chip.text ? { ...chip, runs: [{ text: chip.text, color: chip.color }, { text: `\n(PR: ${prLabel})`, color: chip.color }] } : chip,
         { text: band ? bandAction(band) : f.c.key === 'unclassified' ? 'Confirm classification with client' : restrictedAction, align: 'left' },
       ];
     });
     out.push({ t: 'table', widths: compact ? [0.3, 1.6, 1.1, 0.6, 0.9, 2.6] : [0.3, 1.6, 1, 0.65, 0.95, 2.4], header: [hdr(['#', 'Pipe support', 'Deck area', 'Wall loss', 'Class', 'Recommended action'])], body, align: 'center', size: 8.5, repeatHeader: true, fullWidth: true });
+    if (changed) out.push({ t: 'para', text: '(PR …) = value in the Preliminary Report, superseded by the re-verified final value.', size: 8, color: '#555555' });
   }
   if (withLegend) out.push(legendGroup(p));
   return out;
@@ -358,7 +372,7 @@ function legendGroup(p) {
       [{ text: 'Restricted scan area', fill: restrictedFill, color: '#B71C1C', bold: true }, { text: '—' }, { text: 'Probe could not access the support; no CUPS result', align: 'left' }, { text: p.criteria.restrictedAction || DEFAULT_CRITERIA.restrictedAction, align: 'left' }],
     ];
     out.push({ t: 'table', widths: [1.6, 0.7, 2.2, 2.4], header: [hdr(['Classification', 'Wall loss', 'What it means', 'Recommended action'])], body: rows, align: 'center', size: 8, fullWidth: true, dense: true });
-    out.push({ t: 'para', text: 'Wall loss (%) = (Nominal thickness − Remaining thickness) ÷ Nominal thickness × 100. CUPS is a screening method; final decisions on further action rest with the client.', size: 8, color: '#555555' });
+    out.push({ t: 'para', text: 'Wall loss (%) = (Nominal − Remaining thickness) ÷ Nominal × 100. CUPS is a screening method; further action is the client\'s decision.', size: 8, color: '#555555' });
   }
   return { t: 'group', blocks: out };
 }

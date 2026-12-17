@@ -83,7 +83,7 @@ export function runQC(p, type /* 'PR' | 'FR' */) {
       if (completed && c.value !== null) {
         if (wl !== null && Math.abs(c.value - wl) > (p.criteria.calcTolerance ?? 2)) {
           const msg = `${L}: reported wall loss ${wl}% ≠ calculated ${c.value.toFixed(1)}% from (${c.ref} − ${c.rem}) / ${c.ref} [${r.refBasis === 'verified' ? 'verified reference' : 'nominal'}]`;
-          add(r.verified && r.verifiedNote ? 'warning' : 'error', 'calc', r.verified && r.verifiedNote ? `${msg} - accepted by user: "${r.verifiedNote}"` : msg, pt.id);
+          add(r.verified && r.verifiedNote ? 'accepted' : 'error', 'calc', r.verified && r.verifiedNote ? `${msg} - accepted by user: "${r.verifiedNote}"` : msg, pt.id);
         }
         if (wl === null && isBlank(r.resultText) && c.value > (p.criteria.calcTolerance ?? 2)) add('warning', 'calc', `${L}: calculated wall loss ${c.value.toFixed(1)}% not yet accepted as the reported value`, pt.id);
         if (wl === null && /no wall degradation/i.test(r.resultText) && c.value > (p.criteria.calcTolerance ?? 2)) add('error', 'calc', `${L}: result says "no wall degradation" but thicknesses give ${c.value.toFixed(1)}% loss`, pt.id);
@@ -150,11 +150,12 @@ export function runQC(p, type /* 'PR' | 'FR' */) {
   }
 
   const relevant = CHECKS.filter(([k]) => type === 'FR' || !['calc', 'compare', 'approval', 'photos', 'photoAssign'].includes(k));
-  const passes = relevant.filter(([k]) => !issues.some((i) => i.check === k)).map(([k, label]) => ({ level: 'pass', check: k, message: label }));
+  const passes = relevant.filter(([k]) => !issues.some((i) => i.check === k && i.level !== 'accepted')).map(([k, label]) => ({ level: 'pass', check: k, message: label }));
   return {
     issues: [...issues, ...passes],
     errors: issues.filter((i) => i.level === 'error').length,
     warnings: issues.filter((i) => i.level === 'warning').length,
+    accepted: issues.filter((i) => i.level === 'accepted').length,
     passed: passes.length,
     checks: relevant,
   };

@@ -9,9 +9,12 @@ export default function QCPanel({ project: p, setView }) {
   const [show, setShow] = useState('all');
   const qc = runQC(p, type);
   const label = Object.fromEntries(qc.checks);
-  const items = qc.issues.filter((i) => show === 'all' || i.level === show);
+  const [open, setOpen] = useState({});
+  const items = qc.issues.filter((i) => i.level !== 'accepted' && (show === 'all' || i.level === show));
+  const accepted = qc.issues.filter((i) => i.level === 'accepted');
   const groups = {};
   for (const i of items) (groups[i.check] = groups[i.check] || []).push(i);
+  const LIMIT = 5;
   const order = ['error', 'warning', 'pass'];
 
   return (
@@ -30,16 +33,26 @@ export default function QCPanel({ project: p, setView }) {
         <div className={`stat ${qc.errors ? 'err' : 'ok'}`}><div className="stat-v">{qc.errors ? 'DRAFT only' : 'Ready'}</div><div className="stat-l">{type} issue status</div></div>
       </div>
       {Object.entries(groups).sort((a, b) => order.indexOf(worst(a[1])) - order.indexOf(worst(b[1]))).map(([check, list]) => (
-        <Card key={check} title={<span>{icon(worst(list))} {label[check] || check}</span>} actions={GOTO[check] && worst(list) !== 'pass' && <button className="btn small" onClick={() => setView(GOTO[check])}>Fix →</button>}>
+        <Card key={check} className={`qc-card qc-card-${worst(list)}`} title={<span><span className={`qc-ico qc-ico-${worst(list)}`}>{icon(worst(list))}</span>{label[check] || check} {worst(list) !== 'pass' && <span className="muted small">({list.length})</span>}</span>} actions={GOTO[check] && worst(list) !== 'pass' && <button className="btn small" onClick={() => setView(GOTO[check])}>Fix →</button>}>
           <ul className="qc-list">
-            {list.map((i, k) => <li key={k} className={`qc-${i.level}`}><Badge kind={i.level === 'error' ? 'red' : i.level === 'warning' ? 'amber' : 'green'}>{i.level === 'pass' ? 'PASS' : i.level.toUpperCase()}</Badge> {i.message}</li>)}
+            {sortLevel(list).slice(0, open[check] ? undefined : LIMIT).map((i, k) => <li key={k} className={`qc-${i.level}`}><Badge kind={i.level === 'error' ? 'red' : i.level === 'warning' ? 'amber' : 'green'}>{i.level === 'pass' ? 'PASS' : i.level.toUpperCase()}</Badge> {i.message}</li>)}
           </ul>
+          {list.length > LIMIT && <button className="btn small ghost mt" onClick={() => setOpen({ ...open, [check]: !open[check] })}>{open[check] ? 'Show fewer' : `Show all ${list.length}`}</button>}
         </Card>
       ))}
+      {accepted.length > 0 && show === 'all' && (
+        <details className="qc-accepted">
+          <summary><span className="qc-ico qc-ico-pass">✔</span> Accepted by user ({accepted.length}) <span className="muted small">- differences you reviewed and accepted with a note; shown for audit only</span></summary>
+          <ul className="qc-list">
+            {accepted.map((i, k) => <li key={k} className="qc-accepted-i"><Badge kind="grey">ACCEPTED</Badge> {i.message}</li>)}
+          </ul>
+        </details>
+      )}
       {!items.length && <div className="empty">Nothing to show.</div>}
     </div>
   );
 }
 
+const sortLevel = (l) => [...l].sort((a, b) => (a.level === 'error' ? 0 : 1) - (b.level === 'error' ? 0 : 1));
 const worst = (l) => (l.some((i) => i.level === 'error') ? 'error' : l.some((i) => i.level === 'warning') ? 'warning' : 'pass');
 const icon = (l) => (l === 'error' ? '✖' : l === 'warning' ? '▲' : '✔');

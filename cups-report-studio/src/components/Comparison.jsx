@@ -53,6 +53,14 @@ export default function Comparison({ project: p, update, toast, setView }) {
     if (val && r.d.differs && !(notes[r.pt.id] || r.b.verifiedNote)) return toast('Results differ - enter a verification note explaining which value is correct before verifying.', 'error');
     update((d) => { const f = d.final[r.pt.id]; f.verified = val; f.verifiedNote = val ? notes[r.pt.id] || f.verifiedNote || '' : f.verifiedNote; f.verifiedAt = val ? new Date().toISOString() : ''; });
   };
+  const bulk = rows.filter((r) => r.b && !r.b.verified && !r.d.differs);
+  const verifyConsistent = () => {
+    if (!bulk.length) return;
+    if (!confirm(`Mark ${bulk.length} consistent record(s) as verified? Records where PR and FR differ still need individual verification with a note.`)) return;
+    const at = new Date().toISOString();
+    update((d) => { for (const r of bulk) { const f = d.final[r.pt.id]; f.verified = true; f.verifiedNote = notes[r.pt.id] || f.verifiedNote || ''; f.verifiedAt = at; f.verifiedBulk = true; } });
+    toast(`${bulk.length} consistent record(s) verified`);
+  };
   const approve = () => {
     if (verified < rows.length) return toast('All final records must be verified before approval', 'error');
     if (!approver.trim()) return toast('Enter the approver name', 'error');
@@ -72,7 +80,10 @@ export default function Comparison({ project: p, update, toast, setView }) {
         <div className="stat"><div className="stat-v">{verified}/{rows.length}</div><div className="stat-l">Verified</div></div>
         <div className={`stat ${valid ? 'ok' : 'accent'}`}><div className="stat-v">{valid ? 'Approved' : p.finalApproval?.approved ? 'Stale' : 'Not approved'}</div><div className="stat-l">Final data approval</div></div>
       </div>
-      <Card>
+      <Card title="Records" actions={<>
+        <span className="muted small">{differing ? `${rows.filter((r) => r.d.differs && !r.b?.verified).length} differing record(s) need an individual note` : 'No differing records'}</span>
+        <button className="btn primary" disabled={!bulk.length} onClick={verifyConsistent}>✔ Verify all consistent ({bulk.length})</button>
+      </>}>
         <table className="tbl cmp">
           <thead><tr><th>No.</th><th>Pipe ID</th><th>Point</th><th>Preliminary Result</th><th>Final Result</th><th>Difference</th><th>Notes</th><th>Verification Status</th><th>Verification note</th><th /></tr></thead>
           <tbody>
@@ -85,7 +96,7 @@ export default function Comparison({ project: p, update, toast, setView }) {
                 <td className="small">{r.d.differs ? <span className="err-text">{r.d.summary}</span> : <span className="muted">consistent</span>}</td>
                 <td>{r.b?.verified ? <Badge kind="green">Verified</Badge> : <Badge kind={r.d.differs ? 'red' : 'amber'}>Pending Verification</Badge>}</td>
                 <td><Text value={notes[r.pt.id] ?? r.b?.verifiedNote ?? ''} onChange={(v) => setNotes({ ...notes, [r.pt.id]: v })} placeholder={r.d.differs ? 'required - why final value is correct' : 'optional'} className="w-l" disabled={r.b?.verified} /></td>
-                <td>{r.b?.verified ? <button className="btn tiny" onClick={() => verify(r, false)}>Undo</button> : <button className="btn tiny primary" onClick={() => verify(r, true)}>Verify</button>}</td>
+                <td>{r.b?.verified ? <button className="btn small" onClick={() => verify(r, false)}>Undo</button> : <button className="btn small primary" onClick={() => verify(r, true)}>Verify</button>}</td>
               </tr>
             ))}
           </tbody>
