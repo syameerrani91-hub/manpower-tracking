@@ -29,13 +29,19 @@ export default function App() {
   const [toast, toastNode] = useToast();
   const timer = useRef();
   const latest = useRef(null);
+  const editVer = useRef(0); // bumped on every edit; a save only reports "saved" if nothing changed while it ran
+  const unsaved = useRef(false);
 
   const refresh = useCallback(() => listProjects().then((l) => setProjects(l.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))), []);
   useEffect(() => { refresh(); }, [refresh]);
 
   const persist = useCallback(async () => {
     if (!latest.current) return;
-    try { await saveProject(latest.current); setSaveState('saved'); } catch (e) { setSaveState('error'); toast(`Save failed: ${e.message}`, 'error'); }
+    const ver = editVer.current;
+    try {
+      await saveProject(latest.current);
+      if (ver === editVer.current) { unsaved.current = false; setSaveState('saved'); }
+    } catch (e) { setSaveState('error'); toast(`Save failed: ${e.message}`, 'error'); }
   }, [toast]);
 
   // update(fn): apply a mutation to a copy of the open project and auto-save.
@@ -47,18 +53,20 @@ export default function App() {
       latest.current = next;
       return next;
     });
+    editVer.current++; unsaved.current = true;
     setSaveState('saving');
     clearTimeout(timer.current);
     timer.current = setTimeout(persist, 400);
   }, [persist]);
 
   useEffect(() => {
-    const h = (e) => { if (saveState === 'saving') { persist(); e.preventDefault(); e.returnValue = ''; } };
+    const h = (e) => { if (unsaved.current) { persist(); e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [saveState, persist]);
+  }, [persist]);
 
   const open = async (id, to = 'project') => {
+    clearTimeout(timer.current);
     await persist();
     const p = await getProject(id);
     if (!p) return toast('Project not found', 'error');

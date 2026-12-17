@@ -241,7 +241,9 @@ export function finalDataHash(p) {
   return String(h);
 }
 
-export const approvalValid = (p) => p.finalApproval?.approved && p.finalApproval.hash === finalDataHash(p);
+// Valid only while the approved data is unchanged AND every final record is still verified
+// (un-verifying a record after approval must not leave the approval looking valid).
+export const approvalValid = (p) => !!p.finalApproval?.approved && p.finalApproval.hash === finalDataHash(p) && p.points.every((pt) => p.final?.[pt.id]?.verified);
 
 // ---------- Applying imported rows ----------
 export const FIELD_DEFS = {

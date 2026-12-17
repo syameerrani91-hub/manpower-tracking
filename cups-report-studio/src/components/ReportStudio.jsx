@@ -6,7 +6,7 @@ import { buildReport } from '../lib/reportModel.js';
 import { renderPdf } from '../lib/pdfExport.js';
 import { renderDocx } from '../lib/docxExport.js';
 import { exportWorkbook, download } from '../lib/xlsxExport.js';
-import { getPdfjs } from '../lib/importers.js';
+import { openPdf } from '../lib/importers.js';
 import { putBlob, getBlob, deleteBlob } from '../lib/db.js';
 
 export default function ReportStudio({ project: p, update, toast, setView, persist }) {
@@ -19,6 +19,8 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
   const [meta, setMeta] = useState(null);
   const host = useRef();
   const genId = useRef(0);
+  const docRef = useRef(null); // close() of the PDF currently shown in the preview
+  useEffect(() => () => { genId.current++; docRef.current?.(); docRef.current = null; }, []);
 
   const key = JSON.stringify([type, p.updatedAt]);
   useEffect(() => { setStale(true); if (!auto) return undefined; const t = setTimeout(() => refresh(), 1200); return () => clearTimeout(t); }, [key, auto, zoom]); // eslint-disable-line
@@ -30,10 +32,12 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
       const model = await buildReport(p, type);
       const blob = await renderPdf(model);
       if (my !== genId.current) return;
-      const pdfjs = await getPdfjs();
-      const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      const { doc, close } = await openPdf(new Uint8Array(await blob.arrayBuffer()));
+      if (my !== genId.current) { close(); return; }
       const el = host.current;
-      if (!el) return;
+      if (!el) { close(); return; }
+      // Release the previously shown document (its worker and memory) before showing the new one.
+      docRef.current?.(); docRef.current = close;
       el.innerHTML = '';
       setPages(doc.numPages);
       setMeta({ draft: model.draft, errors: model.qc.errors, warnings: model.qc.warnings });
@@ -41,6 +45,7 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
       for (let i = 1; i <= doc.numPages; i++) {
         if (my !== genId.current) return;
         const page = await doc.getPage(i);
+        if (my !== genId.current) return; // a newer refresh has taken over the preview; do not append stale pages
         const vp = page.getViewport({ scale: 1.25 * zoom * dpr });
         const wrap = document.createElement('div'); wrap.className = 'pv-page';
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = `${vp.width / dpr}px`; c.style.height = `${vp.height / dpr}px`;
@@ -50,6 +55,7 @@ export default function ReportStudio({ project: p, update, toast, setView, persi
       }
       setStale(false);
     } catch (e) {
+      if (my !== genId.current) return; // superseded by a newer refresh (its document may have been closed under it)
       console.error(e); toast(`Preview failed: ${e.message}`, 'error');
     } finally { if (my === genId.current) setBusy(''); }
   }

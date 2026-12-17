@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, DropZone, Select, Badge, Field, Text } from './ui.jsx';
 import { fileKind, readSpreadsheet, readPdf, readDocx, detectMetadata, detectHeaderRow, autoMapping, guessTarget, rowsFromTable, IMPORT_FIELDS, renderPdfPage } from '../lib/importers.js';
 import { applyImport, normaliseImportedValues, uid, catLabel } from '../lib/model.js';
@@ -149,6 +149,8 @@ function ReviewPanel({ it, p, update, toast, setView, addImage }) {
   const [showText, setShowText] = useState(false);
   const [pageNo, setPageNo] = useState(1);
   const [result, setResult] = useState(null);
+  // Release the PDF (and its worker) once this review panel goes away: import finished or page left.
+  useEffect(() => () => { r.closePdf?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseTable = (i) => {
     setTi(i);

@@ -116,6 +116,7 @@ export default function DataManager({ project: p, update, toast, setView }) {
                       {!restricted && wl !== null && (
                         <select className="override" value={r.classOverride} title="Manual classification override (flagged in QC if it differs from criteria)" onChange={(e) => setRec(pt.id, 'classOverride', e.target.value)}>
                           {bandOpts.map((b) => <option key={b} value={b}>{b ? `Set: ${b}` : 'Auto (criteria)'}</option>)}
+                          {r.classOverride && !bandOpts.includes(r.classOverride) && <option value={r.classOverride}>{`⚠ ${r.classOverride} (no longer in criteria)`}</option>}
                         </select>
                       )}
                       {r.classReported && cls.label && r.classReported !== cls.label && <div><Badge kind="amber" title="Classification stated in the imported source data">source: {r.classReported}</Badge></div>}

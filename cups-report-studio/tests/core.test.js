@@ -126,3 +126,35 @@ test('a wall-loss calculation mismatch is only accepted with a verification note
   assert.equal(calcIssue().level, 'accepted');
   assert.equal(qc.warnings, qc.issues.filter((i) => i.level === 'warning').length, 'accepted items are not counted as warnings');
 });
+
+test('a manual classification naming a removed band is flagged, not silently dropped', () => {
+  const p = demoProject();
+  const pt = p.points.find((x) => x.lineNo === '300-PL-04515');
+  p.final[pt.id].classOverride = 'Major';
+  p.criteria.bands.find((b) => b.label === 'Major').label = 'Moderate';
+  const qc = runQC(p, 'FR');
+  assert.ok(qc.issues.some((i) => i.level === 'error' && i.check === 'class' && i.pointId === pt.id && /not one of the current acceptance criteria bands/.test(i.message)));
+});
+
+test('approval stops being valid if a record is un-verified afterwards', async () => {
+  const { approvalValid } = await import('../src/lib/model.js');
+  const p = demoProject();
+  for (const pt of p.points) p.final[pt.id].verified = true;
+  p.finalApproval = { approved: true, by: 'QA', date: '2025-06-10', hash: finalDataHash(p) };
+  assert.equal(approvalValid(p), true);
+  p.final[p.points[0].id].verified = false;
+  assert.equal(approvalValid(p), false);
+});
+
+test('dashboard KPI cards add up to the total, including gap values and missing criteria', async () => {
+  const { _dashboardForTest: dashboard } = await import('../src/lib/reportModel.js');
+  const sum = (p) => { const k = dashboard(p, 'final', true, false).find((b) => b.t === 'kpis').items; return k.slice(1).reduce((a, x) => a + x.value, 0) === k[0].value; };
+  const p = demoProject();
+  const pt = p.points.find((x) => x.lineNo === '250-VH-62110');
+  p.final[pt.id].wallLoss = '30.5'; // falls in the gap between Minor (<30) and Major (31-50)
+  assert.ok(sum(p), 'gap value counted as classification pending');
+  p.criteria.bands = [];
+  assert.ok(sum(p), 'no criteria bands');
+  const callout = dashboard(p, 'final', false, false).find((b) => b.t === 'callout').text;
+  assert.ok(!/\( /.test(callout), `callout reads cleanly: ${callout}`);
+});

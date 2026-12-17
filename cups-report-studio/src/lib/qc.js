@@ -1,5 +1,5 @@
 // Report validation. QC never changes data; it only reports.
-import { calcWallLoss, classify, parsePercent, parseNum, isBlank, pointKey, normLine, normPoint, referenceThickness } from './calc.js';
+import { calcWallLoss, classify, bandFor, parsePercent, parseNum, isBlank, pointKey, normLine, normPoint, referenceThickness } from './calc.js';
 import { recordClass, approvalValid, PHOTO_CATEGORIES, catLabel } from './model.js';
 import { inferPoint } from './images.js';
 
@@ -83,7 +83,7 @@ export function runQC(p, type /* 'PR' | 'FR' */) {
       if (completed && c.value !== null) {
         if (wl !== null && Math.abs(c.value - wl) > (p.criteria.calcTolerance ?? 2)) {
           const msg = `${L}: reported wall loss ${wl}% ≠ calculated ${c.value.toFixed(1)}% from (${c.ref} − ${c.rem}) / ${c.ref} [${r.refBasis === 'verified' ? 'verified reference' : 'nominal'}]`;
-          add(r.verified && r.verifiedNote ? 'accepted' : 'error', 'calc', r.verified && r.verifiedNote ? `${msg} - accepted by user: "${r.verifiedNote}"` : msg, pt.id);
+          add(r.verified && r.verifiedNote ? 'accepted' : 'error', 'calc', r.verified && r.verifiedNote ? `${msg} - accepted by user: "${r.verifiedNote}"` : `${msg}. Correct the values, or accept them with a note in PR → FR Comparison${r.verified ? ' (Undo, enter the note, Verify)' : ''}`, pt.id);
         }
         if (wl === null && isBlank(r.resultText) && c.value > (p.criteria.calcTolerance ?? 2)) add('warning', 'calc', `${L}: calculated wall loss ${c.value.toFixed(1)}% not yet accepted as the reported value`, pt.id);
         if (wl === null && /no wall degradation/i.test(r.resultText) && c.value > (p.criteria.calcTolerance ?? 2)) add('error', 'calc', `${L}: result says "no wall degradation" but thicknesses give ${c.value.toFixed(1)}% loss`, pt.id);
@@ -93,6 +93,7 @@ export function runQC(p, type /* 'PR' | 'FR' */) {
     if (!completed && wl !== null) add('warning', 'results', `${L}: status is ${r.status} but a wall loss value (${wl}%) is recorded`, pt.id);
 
     // classification
+    if (r.classOverride && r.status === 'Completed' && !bandFor(r.classOverride, p.criteria)) add('error', 'class', `${L}: manual classification "${r.classOverride}" is not one of the current acceptance criteria bands (${p.criteria.bands.map((b) => b.label).join(', ') || 'none defined'}) - reselect it`, pt.id);
     if (completed && wl !== null) {
       const cl = classify(wl, p.criteria);
       if (cl.ambiguous && !r.classOverride) add('warning', 'class', `${L}: ${cl.reason}`, pt.id);
@@ -118,7 +119,7 @@ export function runQC(p, type /* 'PR' | 'FR' */) {
     const unverified = p.points.filter((pt) => p.final[pt.id] && !p.final[pt.id].verified).length;
     if (unverified) add('error', 'approval', `${unverified} final record(s) not yet verified`);
     if (!p.finalApproval?.approved) add('error', 'approval', 'Final inspection data has not been approved');
-    else if (!approvalValid(p)) add('error', 'approval', 'Final data changed after approval - re-approval required');
+    else if (!approvalValid(p) && !unverified) add('error', 'approval', 'Final data changed after approval - re-approval required');
   }
 
   // ---- photographs (Final report) ----

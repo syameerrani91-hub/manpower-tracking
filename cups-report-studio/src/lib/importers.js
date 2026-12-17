@@ -124,6 +124,19 @@ export async function readSpreadsheet(file) {
 
 // ---------- PDF ----------
 let pdfjsPromise = null;
+// Opens a PDF and returns { doc, close }. Call close() when done so the document's memory is released.
+// Note: when the app is opened from file:// (its normal offline use) Chrome refuses blob-URL module
+// workers, so pdf.js uses its built-in main-thread fallback ("fake worker"). Each document still gets
+// its own channel, so closing one document never affects another that is still open.
+export async function openPdf(data) {
+  const pdfjs = await getPdfjs();
+  const task = pdfjs.getDocument({ data });
+  const doc = await task.promise;
+  let closed = false;
+  const close = async () => { if (closed) return; closed = true; try { await task.destroy(); } catch { /* already gone */ } };
+  return { doc, close };
+}
+
 export function getPdfjs() {
   if (!pdfjsPromise) {
     pdfjsPromise = Promise.all([import('pdfjs-dist/build/pdf.mjs'), import('pdfjs-dist/build/pdf.worker.min.mjs?raw')]).then(([pdfjs, worker]) => {
@@ -136,8 +149,7 @@ export function getPdfjs() {
 }
 
 export async function readPdf(file) {
-  const pdfjs = await getPdfjs();
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const { doc, close } = await openPdf(new Uint8Array(await file.arrayBuffer()));
   const pages = [];
   const tables = [];
   for (let i = 1; i <= doc.numPages; i++) {
@@ -156,7 +168,7 @@ export async function readPdf(file) {
     if (last && JSON.stringify(last.aoa[0]) === JSON.stringify(t.aoa[0])) { last.aoa.push(...t.aoa.slice(1)); last.name += `, ${t.page}`; }
     else merged.push({ ...t, name: t.name.replace(' table', '') + ' table' });
   }
-  return { kind: 'pdf', pages: doc.numPages, text: pages.map((p, i) => `--- Page ${i + 1} ---\n${p}`).join('\n\n'), tables: merged, pdfDoc: doc };
+  return { kind: 'pdf', pages: doc.numPages, text: pages.map((p, i) => `--- Page ${i + 1} ---\n${p}`).join('\n\n'), tables: merged, pdfDoc: doc, closePdf: close };
 }
 
 export function groupLines(items) {

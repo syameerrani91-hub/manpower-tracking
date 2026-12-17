@@ -285,7 +285,12 @@ function classify2(p, r) {
   if (r.status === 'Restricted') return { key: 'restricted' };
   if (r.status === 'Not Inspected') return { key: 'notinsp' };
   const c = recordClass(r, p.criteria);
-  if (c.label) return { key: 'band', label: c.label };
+  if (c.label) {
+    // A manual override can name a band that no longer exists (e.g. renamed in the criteria):
+    // treat it as pending classification instead of silently dropping it from counts and findings.
+    const b = bandFor(c.label, p.criteria);
+    return b ? { key: 'band', label: b.label } : { key: 'unclassified' };
+  }
   if (parsePercent(r.wallLoss) !== null) return { key: 'unclassified' };
   if (r.resultText || r.status === 'Completed') return { key: 'none' };
   return { key: 'pending' };
@@ -311,6 +316,9 @@ function dashboard(p, ds, withLegend, compact) {
     { label: NONE.label, value: cnt.none, fill: NONE.fill, color: NONE.text },
     ...bands.map((b) => ({ label: `${b.label} indication`, value: cnt[b.label], fill: b.fill, color: b.text || '#000000' })),
     { label: 'Restricted / not inspected', value: cnt.restricted + cnt.notinsp, fill: restrictedFill, color: '#B71C1C' },
+    // Only shown when present, so the cards always add up to the total in scope.
+    ...(cnt.unclassified ? [{ label: 'Classification pending', value: cnt.unclassified, fill: '#FFE0B2', color: '#8A4B00' }] : []),
+    ...(cnt.pending ? [{ label: 'Result pending', value: cnt.pending, fill: '#E0E0E0', color: '#C00000' }] : []),
   ].map((k, i) => (i > 0 && !k.value ? { ...k, fill: '#F2F4F7', color: '#667085' } : k)); // a zero count should not draw the eye
   const segments = [
     { label: NONE.label, value: cnt.none, fill: NONE.fill },
@@ -324,9 +332,11 @@ function dashboard(p, ds, withLegend, compact) {
   const high = bands.slice(1).map((b) => b.label);
   const nHigh = findings.filter((f) => f.c.key === 'band' || f.c.key === 'unclassified').length;
   const nRes = cnt.restricted + cnt.notinsp;
+  const why = [high.length ? `${high.join(' / ')} indication` : '', cnt.unclassified ? 'classification pending' : ''].filter(Boolean).join(' or ');
+  const resTxt = nRes ? ` ${nRes} pipe support${nRes > 1 ? 's' : ''} could not be fully scanned.` : '';
   out.push({ t: 'callout', text: nHigh
-    ? `${nHigh} pipe support${nHigh > 1 ? 's' : ''} need${nHigh > 1 ? '' : 's'} attention (${high.join(' / ')} indication${cnt.unclassified ? ' or classification pending' : ''}).${nRes ? ` ${nRes} could not be fully scanned.` : ''}`
-    : `No ${high.join(' or ')} indications were found.${nRes ? ` ${nRes} pipe support${nRes > 1 ? 's' : ''} could not be fully scanned.` : ''}`, fill: nHigh ? '#FFF4E5' : '#E8F5E9', color: nHigh ? '#8A4B00' : '#1B5E20' });
+    ? `${nHigh} pipe support${nHigh > 1 ? 's' : ''} need${nHigh > 1 ? '' : 's'} attention (${why}).${resTxt}`
+    : `${high.length ? `No ${high.join(' or ')} indications were found.` : 'No indications requiring attention were found.'}${resTxt}`, fill: nHigh ? '#FFF4E5' : '#E8F5E9', color: nHigh ? '#8A4B00' : '#1B5E20' });
 
   out.push({ t: 'subheading', text: 'Key findings requiring attention' });
   if (!findings.length) out.push({ t: 'para', text: 'None - all inspected pipe supports show no indication above the lowest classification.', size: 9.5 });
@@ -390,3 +400,5 @@ function banner(p, pt, rec) {
   const nom = parseNum(rec?.refBasis === 'verified' ? rec?.refWT : rec?.nominalWT), rem = parseNum(rec?.remainingWT);
   return { t: 'banner', title, sub, fill, color, wl: wl, gaugeFill: band ? band.fill : fill, thk: nom !== null && rem !== null ? `${nom} mm → ${rem} mm` : '' };
 }
+
+export { dashboard as _dashboardForTest };
